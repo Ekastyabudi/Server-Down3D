@@ -77,23 +77,43 @@
   const studioEnv = Environment.createStudioEnvMap(renderer);
 
   /* =========================================================================
-     2. REALISTIC 3D OFFICE SCENE
+     2. REALISTIC 3D OFFICE SCENE (2 CONNECTED DIVISIONS: IT + CREATIVE/BIZ)
      ========================================================================= */
   const officeScene = new THREE.Scene();
   officeScene.background = new THREE.Color('#0c1322');
-  officeScene.fog = new THREE.Fog('#0c1322', 26, 58);
+  officeScene.fog = new THREE.Fog('#0c1322', 32, 76);
   if (studioEnv) officeScene.environment = studioEnv;
 
-  const officeCam = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+  const officeCam = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 120);
   officeCam.position.set(0, 16.2, 16.8);
   officeCam.lookAt(0, 0, 0.4);
 
   const officeLights = Environment.setupOfficeLights(officeScene);
-  const officeDust = Environment.createAmbientDust(officeScene, 90, { x: 21, y: 3.6, z: 18, size: 0.08 });
+  const officeDust = Environment.createAmbientDust(officeScene, 115, { x: 35, y: 3.6, z: 18, size: 0.08 });
+  officeDust.points.position.x = 7.0;
   const officeFX = Environment.createFXEmitter(officeScene, 95);
+  const baseOfficeChildCount = officeScene.children.length;
 
-  // Expanded Spacious Office Floor (22 x 19 units!)
-  const OFFICE_W = 22.0, OFFICE_D = 19.0;
+  // Two-Floor Architecture Containers (Floor 1: IT + Creative/Biz, Floor 2: Cyber SOC + AI Lab/Direksi)
+  const floor1Group = new THREE.Group();
+  const floor2Group = new THREE.Group();
+  floor2Group.visible = false;
+  let activeFloor = 1;
+  let buildFloorNum = 1;
+  let buildTarget = officeScene;
+  const floorColliders = { 1: [], 2: [] };
+  const floorWalkMeshes = { 1: [], 2: [] };
+  const floorDeskHits = { 1: [], 2: [] };
+  const floorLiftHits = { 1: [], 2: [] };
+  const floorSideWalls = { 1: [], 2: [] };
+
+  // Expanded Dual-Wing Floor Plan: West IT Wing (-11..+11) + Adjacent East Division (+11..+25)
+  const OFFICE_W = 22.0, EAST_W = 14.0, TOTAL_W = OFFICE_W + EAST_W, OFFICE_D = 19.0;
+  const OFFICE_MIN_X = -OFFICE_W / 2;           // -11.0
+  const OFFICE_MAX_X = OFFICE_W / 2 + EAST_W;   // +25.0
+  const OFFICE_CENTER_X = (OFFICE_MIN_X + OFFICE_MAX_X) * 0.5; // +7.0
+
+  // West IT Wing Ceramic Tile Floor
   const floorMaps = Textures.officeFloor();
   floorMaps.map.repeat.set(6, 5);
   floorMaps.bump.repeat.set(6, 5);
@@ -112,42 +132,64 @@
   floorMesh.receiveShadow = true;
   officeScene.add(floorMesh);
 
-  // Outer Architectural Walls, Baseboards, Upper Trim & Structural Pilasters
+  // Adjacent East Wing Warm Light-Oak Timber Plank Floor
+  const oakFloorMaps = Textures.oakPlankFloor();
+  const eastFloorMesh = new THREE.Mesh(
+    GEO.box,
+    new THREE.MeshStandardMaterial({
+      map: oakFloorMaps.map,
+      bumpMap: oakFloorMaps.bump,
+      bumpScale: 0.014,
+      roughness: 0.44,
+      metalness: 0.06
+    })
+  );
+  eastFloorMesh.scale.set(EAST_W, 0.2, OFFICE_D);
+  eastFloorMesh.position.set(OFFICE_W / 2 + EAST_W / 2, -0.1, 0);
+  eastFloorMesh.receiveShadow = true;
+  officeScene.add(eastFloorMesh);
+
+  // Brushed Aluminum Floor Threshold Trim separating IT Wing & East Division
+  box(officeScene, 0.18, 0.02, OFFICE_D, M.nickel, OFFICE_W / 2, 0.008, 0);
+  floorWalkMeshes[1].push(floorMesh, eastFloorMesh);
+
+  // Outer Architectural Walls, Baseboards, Upper Trim & Structural Pilasters (spanning BOTH wings!)
   const wallMat = pbr('#313e52', 0.04, 0.84);
   const sideWallMat = pbr('#283446', 0.04, 0.86);
   const trimDarkMat = pbr('#182130', 0.28, 0.52);
-  box(officeScene, OFFICE_W, 3.35, 0.32, wallMat, 0, 1.675, -OFFICE_D / 2 - 0.16).receiveShadow = true;
-  box(officeScene, OFFICE_W, 0.20, 0.38, trimDarkMat, 0, 0.10, -OFFICE_D / 2 - 0.13);
-  box(officeScene, OFFICE_W, 0.14, 0.38, trimDarkMat, 0, 3.32, -OFFICE_D / 2 - 0.13);
+  box(officeScene, TOTAL_W, 3.35, 0.32, wallMat, OFFICE_CENTER_X, 1.675, -OFFICE_D / 2 - 0.16).receiveShadow = true;
+  box(officeScene, TOTAL_W, 0.20, 0.38, trimDarkMat, OFFICE_CENTER_X, 0.10, -OFFICE_D / 2 - 0.13);
+  box(officeScene, TOTAL_W, 0.14, 0.38, trimDarkMat, OFFICE_CENTER_X, 3.32, -OFFICE_D / 2 - 0.13);
   const sideWalls = [
-    box(officeScene, 0.32, 3.35, OFFICE_D, sideWallMat, -OFFICE_W / 2 - 0.16, 1.675, 0),
-    box(officeScene, 0.32, 3.35, OFFICE_D, sideWallMat, OFFICE_W / 2 + 0.16, 1.675, 0),
-    box(officeScene, OFFICE_W, 3.35, 0.32, sideWallMat, 0, 1.675, OFFICE_D / 2 + 0.16)
+    box(officeScene, 0.32, 3.35, OFFICE_D, sideWallMat, OFFICE_MIN_X - 0.16, 1.675, 0),
+    box(officeScene, 0.32, 3.35, OFFICE_D, sideWallMat, OFFICE_MAX_X + 0.16, 1.675, 0),
+    box(officeScene, TOTAL_W, 3.35, 0.32, sideWallMat, OFFICE_CENTER_X, 1.675, OFFICE_D / 2 + 0.16)
   ];
   sideWalls.forEach(w => (w.visible = false));
+  floorSideWalls[1].push(...sideWalls);
 
   // Architectural Structural Pilasters along Back Wall aligned with Glass Partitions
-  [-10.75, -3.4, 3.4, 10.75].forEach(cx => {
+  [-10.75, -3.4, 3.4, 11.0, 24.75].forEach(cx => {
     box(officeScene, 0.42, 3.35, 0.38, pbr('#243042', 0.14, 0.72), cx, 1.675, -OFFICE_D / 2 + 0.04);
     box(officeScene, 0.06, 2.2, 0.05, new THREE.MeshBasicMaterial({ color: '#e6c28b' }), cx, 1.75, -OFFICE_D / 2 + 0.24);
   });
 
-  // Panoramic City-Skyline Office Windows with Aluminum Mullions, Sills & Warm Light Beams
+  // Panoramic City-Skyline Office Windows across BOTH Wings (West IT + East Conference Room)
   const skylineMat = new THREE.MeshBasicMaterial({ map: Textures.windowSkyline() });
-  [-7.1, 7.1].forEach(wx => {
-    // Deep recessed frame + window sill + overhead blind pelmet
-    box(officeScene, 4.35, 1.78, 0.12, trimDarkMat, wx, 1.84, -OFFICE_D / 2 + 0.04);
-    box(officeScene, 4.50, 0.09, 0.26, pbr('#475569', 0.35, 0.48), wx, 0.94, -OFFICE_D / 2 + 0.10);
-    box(officeScene, 4.35, 0.16, 0.18, trimDarkMat, wx, 2.74, -OFFICE_D / 2 + 0.07);
-    const pane = new THREE.Mesh(new THREE.PlaneGeometry(4.12, 1.56), skylineMat);
+  [-7.1, 7.1, 13.7, 22.3].forEach((wx, wIdx) => {
+    const winW = wIdx >= 2 ? 3.55 : 4.35;
+    box(officeScene, winW, 1.78, 0.12, trimDarkMat, wx, 1.84, -OFFICE_D / 2 + 0.04);
+    box(officeScene, winW + 0.14, 0.09, 0.26, pbr('#475569', 0.35, 0.48), wx, 0.94, -OFFICE_D / 2 + 0.10);
+    box(officeScene, winW, 0.16, 0.18, trimDarkMat, wx, 2.74, -OFFICE_D / 2 + 0.07);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(winW - 0.22, 1.56), skylineMat);
     pane.position.set(wx, 1.84, -OFFICE_D / 2 + 0.108);
     officeScene.add(pane);
-    // Vertical aluminum mullions
-    [-1.35, 0, 1.35].forEach(mx => {
+    const mOffsets = wIdx >= 2 ? [-0.95, 0.95] : [-1.35, 0, 1.35];
+    mOffsets.forEach(mx => {
       box(officeScene, 0.06, 1.58, 0.08, M.darkMetal, wx + mx, 1.84, -OFFICE_D / 2 + 0.11);
     });
     const beam = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.0, 4.2),
+      new THREE.PlaneGeometry(winW - 0.3, 4.2),
       new THREE.MeshBasicMaterial({ color: 0xe6cfa8, transparent: true, opacity: 0.025, side: THREE.DoubleSide, depthWrite: false })
     );
     beam.position.set(wx, 1.25, -OFFICE_D / 2 + 1.55);
@@ -202,20 +244,19 @@
   box(officeScene, 0.08, 0.05, 0.04, new THREE.MeshBasicMaterial({ color: '#38bdf8' }), 5.42, 1.98, -OFFICE_D / 2 + 0.14);
 
   // =========================================================================
-  // 2D ORIENTED BOUNDING BOX COLLISION SYSTEM (Zero clipping through desks/walls!)
+  // 2D ORIENTED BOUNDING BOX COLLISION SYSTEM (Per-Floor Isolation!)
   // =========================================================================
-  const officeColliders = [];
-  function addCollider(x, z, hx, hz, ry = 0) {
-    officeColliders.push({ x, z, hx, hz, ry, cos: Math.cos(-ry), sin: Math.sin(-ry) });
+  function addCollider(x, z, hx, hz, ry = 0, fl = buildFloorNum) {
+    floorColliders[fl].push({ x, z, hx, hz, ry, cos: Math.cos(-ry), sin: Math.sin(-ry) });
   }
 
-  function resolveOfficeCollision(pos, radius = 0.46) {
+  function resolveOfficeCollision(pos, radius = 0.46, fl = activeFloor) {
+    const list = floorColliders[fl] || floorColliders[1];
     for (let pass = 0; pass < 2; pass++) {
-      for (let i = 0; i < officeColliders.length; i++) {
-        const c = officeColliders[i];
+      for (let i = 0; i < list.length; i++) {
+        const c = list[i];
         const dx = pos.x - c.x;
         const dz = pos.z - c.z;
-        // Transform player center into collider local frame
         const lx = dx * c.cos - dz * c.sin;
         const lz = dx * c.sin + dz * c.cos;
 
@@ -227,7 +268,6 @@
 
         if (distSq < radius * radius) {
           if (distSq < 1e-6) {
-            // Center is inside box: push out along nearest edge
             const penX = c.hx - Math.abs(lx);
             const penZ = c.hz - Math.abs(lz);
             if (penX < penZ) ox = (lx >= 0 ? 1 : -1) * (penX + radius);
@@ -238,14 +278,12 @@
             ox *= push;
             oz *= push;
           }
-          // Rotate push vector back to world space
           const invCos = c.cos, invSin = -c.sin;
           pos.x += ox * invCos - oz * invSin;
           pos.z += ox * invSin + oz * invCos;
         }
       }
-      // Keep cleanly inside expanded outer walls
-      pos.x = Math.max(-OFFICE_W / 2 + 0.75, Math.min(OFFICE_W / 2 - 0.75, pos.x));
+      pos.x = Math.max(OFFICE_MIN_X + 0.75, Math.min(OFFICE_MAX_X - 0.75, pos.x));
       pos.z = Math.max(-OFFICE_D / 2 + 0.75, Math.min(OFFICE_D / 2 - 0.75, pos.z));
     }
   }
@@ -292,8 +330,8 @@
       [-len / 2, len / 2].forEach(px => box(pg, 0.08, 1.62, 0.11, frameAlumMat, px, 0.81, 0));
     }
 
-    officeScene.add(pg);
-    addCollider(x, z, len / 2 + 0.06, 0.12, ry);
+    buildTarget.add(pg);
+    addCollider(x, z, len / 2 + 0.06, 0.12, ry, buildFloorNum);
   }
 
   // 1. Ruang Manajer / Eksekutif (Back-Left Glass Partition with wide open doorway)
@@ -308,12 +346,11 @@
   addPartition(-4.8, 0.1, 3.8, Math.PI / 2, 'cubicle');
   addPartition(-7.4, 2.0, 4.2, 0, 'cubicle');
 
-  // 4. Sekat Studio Desain (Tengah-Kanan)
-  addPartition(4.8, 0.2, 3.8, Math.PI / 2, 'cubicle');
+  // 4. Sekat Studio Desain (Tengah-Kanan, dipendekkan agar jalur ke Pintu Divisi Timur 100% lapang!)
+  addPartition(4.2, -1.6, 2.4, Math.PI / 2, 'cubicle');
 
-  // 5. Sekat Kayu Modern Front-Office (Sisi Kiri-Depan & Kanan-Depan)
-  addPartition(-3.1, 6.2, 3.4, Math.PI / 2, 'slat');
-  addPartition(3.1, 6.2, 3.4, Math.PI / 2, 'slat');
+  // 5. Sekat Kayu Modern Front-Office (Kiri saja; sisi kanan dibiarkan terbuka lebar untuk Tangga 3D!)
+  addPartition(-3.1, 6.2, 3.2, Math.PI / 2, 'slat');
 
   // Architectural Room Header Plaques above Glass Partitions
   [
@@ -329,19 +366,19 @@
   // =========================================================================
   // FLOOR ZONES: WOVEN DEPARTMENT CARPETS, DATA CENTER RAISED FLOOR & TRIM
   // =========================================================================
-  function addFloorZone(x, z, w, d, mat, borderHex = null) {
+  function addFloorZone(x, z, w, d, mat, borderHex = null, yOffset = 0) {
     if (borderHex) {
       const border = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.16, d + 0.16), pbr(borderHex, 0.2, 0.7));
       border.rotation.x = -Math.PI / 2;
-      border.position.set(x, 0.004, z);
+      border.position.set(x, 0.004 + yOffset, z);
       border.receiveShadow = true;
-      officeScene.add(border);
+      buildTarget.add(border);
     }
     const zone = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
     zone.rotation.x = -Math.PI / 2;
-    zone.position.set(x, 0.008, z);
+    zone.position.set(x, 0.008 + yOffset, z);
     zone.receiveShadow = true;
-    officeScene.add(zone);
+    buildTarget.add(zone);
   }
 
   // Executive Room Carpet (Back-Left), Data Center Anti-Static Raised Floor (Back-Right)
@@ -349,8 +386,8 @@
   addFloorZone( 7.2, -6.5, 6.8, 5.6, new THREE.MeshStandardMaterial({ map: Textures.raisedServerFloor(), roughness: 0.55, metalness: 0.30 }), '#0d9488');
   // Middle Cubicle & Design Studio Carpet Pads + Front Reception Rug
   addFloorZone(-7.8, -0.2, 5.2, 4.3, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#213042', '#2d4057'), roughness: 0.92 }), '#334155');
-  addFloorZone( 7.7, -0.1, 5.2, 4.3, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#233140', '#314559'), roughness: 0.92 }), '#334155');
-  addFloorZone( 0.0,  5.9, 5.4, 3.8, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#1d2e3d', '#294052'), roughness: 0.92 }), '#0f766e');
+  addFloorZone( 6.4, -1.6, 4.4, 3.2, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#233140', '#314559'), roughness: 0.92 }), '#334155');
+  addFloorZone( 0.0,  5.9, 5.0, 3.8, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#1d2e3d', '#294052'), roughness: 0.92 }), '#0f766e');
 
   // Subtle Main Corridor Wayfinding Strips
   const corridorTrimMat = pbr('#1e293b', 0.2, 0.65);
@@ -379,41 +416,311 @@
   // Overhead Cable Ladder Tray linking all 3 Server Racks
   box(officeScene, 3.9, 0.06, 0.36, M.darkMetal, 8.70, 2.52, -8.52);
 
-  // Executive Credenza & Bookshelf against Back-Left Wall (well clear of Manager Desk!)
+  // Floor 1 Manager Office (Back-Left): Full Executive Credenza, Trophies, Globe, Guest Armchair, Coat Stand & Floor Lamp!
   const credenza = new THREE.Group();
   credenza.position.set(-7.1, 0, -9.05);
-  box(credenza, 2.95, 0.78, 0.54, pbr('#3b281c', 0.08, 0.46), 0, 0.39, 0);
-  box(credenza, 2.84, 0.04, 0.56, pbr('#5c3d28', 0.08, 0.44), 0, 0.79, 0);
-  // Books & Award Plaque on Credenza
-  ['#0f766e', '#b91c1c', '#1d4ed8', '#d97706'].forEach((bc, bIdx) => {
-    box(credenza, 0.11, 0.32, 0.24, pbr(bc, 0.08, 0.7), -1.05 + bIdx * 0.13, 0.96, -0.04);
+  box(credenza, 3.60, 0.80, 0.58, pbr('#3b2416', 0.08, 0.44), 0, 0.40, 0);
+  box(credenza, 3.66, 0.05, 0.62, pbr('#5c3a23', 0.10, 0.40), 0, 0.825, 0);
+  // Brass cabinet handles & vertical panel grooves
+  [-1.2, -0.4, 0.4, 1.2].forEach(hx => {
+    box(credenza, 0.03, 0.56, 0.02, pbr('#24150c', 0.05, 0.6), hx, 0.42, 0.295);
+    box(credenza, 0.14, 0.025, 0.03, M.gold, hx + 0.18, 0.62, 0.305);
   });
-  cyl(credenza, 0.09, 0.28, M.gold, 0.85, 0.94, 0);
+  // Hardcover books, golden trophies, brass desk globe & coffee carafe tray
+  ['#0f766e', '#991b1b', '#1e3a8a', '#b45309', '#3f6212'].forEach((bc, bIdx) => {
+    box(credenza, 0.10, 0.28 + (bIdx % 2) * 0.05, 0.22, pbr(bc, 0.08, 0.68), -1.48 + bIdx * 0.12, 0.99, -0.04);
+  });
+  // Personal executive compact laser printer on left side of credenza
+  box(credenza, 0.56, 0.28, 0.40, pbr('#1e293b', 0.22, 0.46), -0.52, 0.98, 0);
+  box(credenza, 0.38, 0.03, 0.22, pbr('#e2e8f0', 0.05, 0.8), -0.52, 1.13, -0.06);
+  // Executive brass globe
+  cyl(credenza, 0.10, 0.04, M.gold, 0.45, 0.87, 0);
+  cyl(credenza, 0.02, 0.14, M.gold, 0.45, 0.95, 0);
+  const f1Globe = new THREE.Mesh(GEO.sph, pbr('#1d4ed8', 0.18, 0.35));
+  f1Globe.scale.setScalar(0.14);
+  f1Globe.position.set(0.45, 1.11, 0);
+  credenza.add(f1Globe);
+  // Twin Golden Award Trophies + Brass Serving Tray with Carafe
+  cyl(credenza, 0.075, 0.26, M.gold, 1.05, 0.98, -0.06);
+  cyl(credenza, 0.055, 0.20, M.gold, 1.25, 0.95, 0.04);
+  box(credenza, 0.42, 0.025, 0.28, M.gold, 1.50, 0.86, 0.02);
+  cyl(credenza, 0.06, 0.20, pbr('#38bdf8', 0.1, 0.15, { opacity: 0.7 }), 1.44, 0.97, 0.02);
+  cyl(credenza, 0.04, 0.09, pbr('#f8fafc', 0.08, 0.4), 1.60, 0.91, 0.05);
   officeScene.add(credenza);
-  addCollider(-7.1, -9.05, 1.52, 0.34, 0);
+  addCollider(-7.1, -9.05, 1.86, 0.36, 0);
 
-  // Layered Modern Office Plants (Ceramic Planter + Wood Stem + Clustered Foliage!)
-  function addOfficePlant(px, pz, scale = 1.0, withCollider = true) {
+  // Floor 1 Manager Wall KPI Monitor + Framed Corporate Certificate on Back Wall
+  box(officeScene, 1.48, 0.92, 0.08, M.pvcBlack, -4.35, 1.88, -OFFICE_D / 2 + 0.07);
+  const f1MgrTv = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.80), new THREE.MeshBasicMaterial({ map: Textures.meetingSlideTex() }));
+  f1MgrTv.position.set(-4.35, 1.88, -OFFICE_D / 2 + 0.12);
+  officeScene.add(f1MgrTv);
+
+  // Floor 1 Manager Guest Leather Armchair + Standing Brass Floor Lamp + Coat Valet
+  const f1Guest = new THREE.Group();
+  f1Guest.position.set(-4.35, 0, -6.05);
+  f1Guest.rotation.y = 1.95;
+  const f1Leath = pbr('#2d211b', 0.14, 0.48);
+  box(f1Guest, 0.82, 0.32, 0.78, f1Leath, 0, 0.28, 0);
+  box(f1Guest, 0.82, 0.52, 0.15, f1Leath, 0, 0.64, -0.31);
+  [-0.38, 0.38].forEach(ax => box(f1Guest, 0.12, 0.42, 0.74, f1Leath, ax, 0.40, 0));
+  [[-0.34,-0.30],[0.34,-0.30],[-0.34,0.30],[0.34,0.30]].forEach(([lx,lz]) => cyl(f1Guest, 0.025, 0.14, M.gold, lx, 0.07, lz));
+  officeScene.add(f1Guest);
+  addCollider(-4.35, -6.05, 0.48, 0.48, 1.95);
+
+  // Coat Valet Stand (NE corner of Manager Room) & Warm Floor Lamp (West wall)
+  const f1Coat = new THREE.Group();
+  f1Coat.position.set(-4.05, 0, -8.75);
+  cyl(f1Coat, 0.24, 0.05, pbr('#3b2416', 0.1, 0.45), 0, 0.025, 0);
+  cyl(f1Coat, 0.032, 1.72, pbr('#3b2416', 0.1, 0.45), 0, 0.88, 0);
+  [0, 1.57, 3.14, 4.71].forEach(a => {
+    const hk = cyl(f1Coat, 0.014, 0.22, M.gold, Math.cos(a) * 0.08, 1.66, Math.sin(a) * 0.08);
+    hk.rotation.z = -Math.cos(a) * 0.75; hk.rotation.x = Math.sin(a) * 0.75;
+  });
+  officeScene.add(f1Coat);
+  addCollider(-4.05, -8.75, 0.30, 0.30, 0);
+
+  const f1Lamp = new THREE.Group();
+  f1Lamp.position.set(-10.25, 0, -5.05);
+  cyl(f1Lamp, 0.20, 0.04, M.gold, 0, 0.02, 0);
+  cyl(f1Lamp, 0.024, 1.72, M.gold, 0, 0.88, 0);
+  cyl(f1Lamp, 0.22, 0.26, pbr('#f5efe6', 0.04, 0.75), 0, 1.78, 0);
+  cyl(f1Lamp, 0.14, 0.04, new THREE.MeshBasicMaterial({ color: '#fde68a' }), 0, 1.66, 0);
+  officeScene.add(f1Lamp);
+  addCollider(-10.25, -5.05, 0.28, 0.28, 0);
+
+  // =========================================================================
+  // 5 DETAILED, ZERO-Z-FIGHTING BOTANICAL OFFICE PLANTS (Shared Geometries!)
+  // =========================================================================
+  function makeLeafGeo(pts) {
+    const s = new THREE.Shape();
+    s.moveTo(pts[0][0], pts[0][1]);
+    for (let k = 1; k < pts.length; k++) s.quadraticCurveTo(pts[k][0], pts[k][1], pts[k][2], pts[k][3]);
+    const g = new THREE.ShapeGeometry(s, 5);
+    g.computeVertexNormals();
+    return g;
+  }
+
+  const PLANT_GEO = {
+    // Broad sculpted Monstera / tropical leaf blade
+    monstera: makeLeafGeo([
+      [0, 0],
+      [-0.22, 0.08, -0.24, 0.24],
+      [-0.22, 0.42,  0.00, 0.54],
+      [ 0.22, 0.42,  0.24, 0.24],
+      [ 0.22, 0.08,  0.00, 0.00]
+    ]),
+    // Upright tapered Sansevieria / Dracaena sword blade
+    sword: makeLeafGeo([
+      [0, 0],
+      [-0.085, 0.22, -0.068, 0.56],
+      [-0.042, 0.78,  0.000, 0.94],
+      [ 0.042, 0.78,  0.068, 0.56],
+      [ 0.085, 0.22,  0.000, 0.00]
+    ]),
+    // Fiddle-leaf Fig / Ficus broad wavy leaf
+    fiddle: makeLeafGeo([
+      [0, 0],
+      [-0.14, 0.12, -0.11, 0.24],
+      [-0.18, 0.38,  0.00, 0.46],
+      [ 0.18, 0.38,  0.11, 0.24],
+      [ 0.14, 0.12,  0.00, 0.00]
+    ]),
+    // Slender palm leaflet blade
+    palmBlade: makeLeafGeo([
+      [0, 0],
+      [-0.042, 0.14, -0.032, 0.30],
+      [-0.018, 0.42,  0.000, 0.50],
+      [ 0.018, 0.42,  0.032, 0.30],
+      [ 0.042, 0.14,  0.000, 0.00]
+    ]),
+    pebble: new THREE.SphereGeometry(0.038, 8, 6)
+  };
+
+  function leafMat(hex, rough = 0.46) {
+    return new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: 0.04, side: THREE.DoubleSide });
+  }
+  const PLANT_MATS = {
+    soil: pbr('#2a1d13', 0.02, 0.95),
+    bark: pbr('#5c3e26', 0.04, 0.86),
+    stem: pbr('#2d5a34', 0.05, 0.65),
+    pebbleLight: pbr('#cbd5e1', 0.08, 0.62),
+    pebbleDark: pbr('#475569', 0.08, 0.68),
+    emeraldDark: leafMat('#165434', 0.42),
+    emeraldMid:  leafMat('#1f7045', 0.44),
+    emeraldLite: leafMat('#2f8f58', 0.46),
+    snakeDark:   leafMat('#1d4f32', 0.48),
+    snakeEdge:   leafMat('#7ea345', 0.52),
+    palmRich:    leafMat('#256d3b', 0.45),
+    palmBright:  leafMat('#3a8c4e', 0.48)
+  };
+
+  // Helper: Open-ended hollow planter pot + Torus lip + recessed soil + river pebbles (ZERO Z-fighting!)
+  function buildCleanPlanter(pg, opts) {
+    const { topR = 0.31, botR = 0.24, potH = 0.48, baseY = 0, potHex = '#d6cfc2', rimMat = null, pebbles = 'dark' } = opts;
+    const potMat = new THREE.MeshStandardMaterial({ color: potHex, roughness: 0.62, metalness: 0.06, side: THREE.DoubleSide });
+
+    // Open-ended outer tapered wall (NO top cap -> mathematically impossible to Z-fight with soil!)
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(topR, botR, potH, 20, 1, true), potMat);
+    wall.position.y = baseY + potH * 0.5;
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+    pg.add(wall);
+
+    // Solid bottom base disk at y = baseY + 0.01
+    const bottom = new THREE.Mesh(new THREE.CircleGeometry(botR, 20), potMat);
+    bottom.rotation.x = Math.PI / 2;
+    bottom.position.y = baseY + 0.01;
+    pg.add(bottom);
+
+    // Hollow 3D Torus Rim sitting cleanly around the open top edge
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(topR, 0.032, 10, 24), rimMat || potMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = baseY + potH;
+    rim.castShadow = true;
+    pg.add(rim);
+
+    // Recessed soil surface cleanly 4.5cm below the rim (zero coplanar overlap!)
+    const soilY = baseY + potH - 0.045;
+    const soil = new THREE.Mesh(new THREE.CircleGeometry(topR - 0.016, 20), PLANT_MATS.soil);
+    soil.rotation.x = -Math.PI / 2;
+    soil.position.y = soilY;
+    soil.receiveShadow = true;
+    pg.add(soil);
+
+    // Natural river pebbles resting cleanly ABOVE the soil
+    const pMat = pebbles === 'light' ? PLANT_MATS.pebbleLight : PLANT_MATS.pebbleDark;
+    for (let k = 0; k < 7; k++) {
+      const a = k * 0.92 + 0.3;
+      const rr = (topR - 0.08) * (0.35 + (k % 3) * 0.25);
+      const peb = new THREE.Mesh(PLANT_GEO.pebble, pMat);
+      peb.position.set(Math.cos(a) * rr, soilY + 0.016, Math.sin(a) * rr);
+      peb.scale.set(1.1 + (k % 2) * 0.3, 0.42, 0.85 + (k % 3) * 0.18);
+      pg.add(peb);
+    }
+    return soilY;
+  }
+
+  let plantVarietyIdx = 0;
+  function addOfficePlant(px, pz, scale = 1.0, withCollider = true, species = -1) {
+    const type = species >= 0 ? (species % 5) : (plantVarietyIdx++ % 5);
     const pg = new THREE.Group();
     pg.position.set(px, 0, pz);
+    pg.rotation.y = (px * 1.7 + pz * 2.3) % (Math.PI * 2);
     pg.scale.setScalar(scale);
-    // Ceramic pot + dark soil + rim
-    cyl(pg, 0.32, 0.52, pbr('#d6cfc2', 0.06, 0.65), 0, 0.26, 0);
-    cyl(pg, 0.34, 0.06, pbr('#b8b0a0', 0.06, 0.60), 0, 0.51, 0);
-    cyl(pg, 0.29, 0.04, pbr('#2e1f14', 0.04, 0.92), 0, 0.52, 0);
-    // Multi-stem woody trunk + lush clustered foliage layers
-    cyl(pg, 0.045, 0.52, pbr('#5c3a21', 0.05, 0.85), 0, 0.74, 0);
-    const leafMat1 = pbr('#1b6b43', 0.06, 0.72);
-    const leafMat2 = pbr('#248252', 0.06, 0.68);
-    [[0, 1.18, 0, 0.42, leafMat1], [-0.22, 0.98, 0.16, 0.30, leafMat2], [0.22, 1.02, -0.14, 0.32, leafMat2], [0.14, 1.28, 0.18, 0.26, leafMat1], [-0.16, 1.24, -0.16, 0.28, leafMat1]].forEach(([lx, ly, lz, lr, lm]) => {
-      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(lr, 1), lm);
-      puff.position.set(lx, ly, lz);
-      puff.scale.set(1.08, 0.82, 1.08);
-      puff.castShadow = true;
-      pg.add(puff);
-    });
-    officeScene.add(pg);
-    if (withCollider) addCollider(px, pz, 0.42 * scale, 0.42 * scale, 0);
+
+    if (type === 0) {
+      // SPECIES 0: MONSTERA DELICIOSA in Mid-Century Wooden-Legged Ceramic Planter
+      for (let l = 0; l < 4; l++) {
+        const a = l * (Math.PI / 2) + Math.PI / 4;
+        const leg = cyl(pg, 0.028, 0.24, PLANT_MATS.bark, Math.cos(a) * 0.22, 0.11, Math.sin(a) * 0.22);
+        leg.rotation.z = -Math.cos(a) * 0.18;
+        leg.rotation.x =  Math.sin(a) * 0.18;
+      }
+      const soilY = buildCleanPlanter(pg, { topR: 0.30, botR: 0.26, potH: 0.40, baseY: 0.16, potHex: '#ddd6ca', pebbles: 'dark' });
+      // 9 arching stems topped with broad sculpted tropical Monstera leaves
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2 + (i % 2) * 0.22;
+        const h = 0.48 + (i % 3) * 0.18;
+        const reach = 0.22 + (i % 3) * 0.10;
+        const stemGrp = new THREE.Group();
+        stemGrp.position.set(0, soilY, 0);
+        stemGrp.rotation.y = a;
+        const st = cyl(stemGrp, 0.015, h, PLANT_MATS.stem, reach * 0.45, h * 0.48, 0);
+        st.rotation.z = -0.35 - (i % 3) * 0.08;
+        const lf = new THREE.Mesh(PLANT_GEO.monstera, i % 2 === 0 ? PLANT_MATS.emeraldDark : PLANT_MATS.emeraldMid);
+        lf.position.set(reach * 0.92, h * 0.92, 0);
+        lf.rotation.set(0.68 + (i % 3) * 0.12, Math.PI / 2, 0.15);
+        lf.scale.setScalar(0.82 + (i % 3) * 0.16);
+        lf.castShadow = true;
+        stemGrp.add(lf);
+        pg.add(stemGrp);
+      }
+    } else if (type === 1) {
+      // SPECIES 1: LIDAH MERTUA / SANSEVIERIA (Snake Plant) in Sleek Charcoal Pot + White Pebbles
+      const soilY = buildCleanPlanter(pg, { topR: 0.28, botR: 0.25, potH: 0.46, baseY: 0, potHex: '#252e3d', rimMat: M.darkMetal, pebbles: 'light' });
+      for (let i = 0; i < 11; i++) {
+        const a = (i / 11) * Math.PI * 2 + (i % 3) * 0.18;
+        const rr = i < 4 ? 0.045 : 0.125;
+        const blade = new THREE.Mesh(PLANT_GEO.sword, i % 3 === 0 ? PLANT_MATS.snakeEdge : PLANT_MATS.snakeDark);
+        blade.position.set(Math.cos(a) * rr, soilY - 0.01, Math.sin(a) * rr);
+        blade.rotation.y = a + (i % 2 ? 0.4 : -0.3);
+        blade.rotation.z = (i < 4 ? 0.05 : 0.14) * (i % 2 ? 1 : -1);
+        blade.rotation.x = (i < 4 ? 0.04 : 0.10);
+        const scY = i < 4 ? (0.95 + (i % 2) * 0.18) : (0.68 + (i % 3) * 0.14);
+        blade.scale.set(0.95, scY, 1);
+        blade.castShadow = true;
+        pg.add(blade);
+      }
+    } else if (type === 2) {
+      // SPECIES 2: PALEM KANTOR / ARECA PALM in Classic Terracotta Pot
+      const soilY = buildCleanPlanter(pg, { topR: 0.32, botR: 0.22, potH: 0.48, baseY: 0, potHex: '#a8532c', pebbles: 'dark' });
+      for (let f = 0; f < 7; f++) {
+        const a = (f / 7) * Math.PI * 2 + 0.15;
+        const frond = new THREE.Group();
+        frond.position.set(0, soilY, 0);
+        frond.rotation.y = a;
+        const stalkH = 0.72 + (f % 3) * 0.16;
+        const stalk = cyl(frond, 0.014, stalkH, PLANT_MATS.stem, 0.14, stalkH * 0.46, 0);
+        stalk.rotation.z = -0.34 - (f % 2) * 0.08;
+        // 5 paired feather-like palm leaflets fanning along the upper rachis
+        for (let pair = 0; pair < 5; pair++) {
+          const frac = 0.48 + pair * 0.13;
+          const bx = 0.18 + pair * 0.075;
+          const by = stalkH * frac + 0.06;
+          [-1, 1].forEach(side => {
+            const leaf = new THREE.Mesh(PLANT_GEO.palmBlade, pair % 2 ? PLANT_MATS.palmBright : PLANT_MATS.palmRich);
+            leaf.position.set(bx, by, side * 0.02);
+            leaf.rotation.set(side * 0.72, side * 0.32, -0.58 - pair * 0.12);
+            leaf.scale.setScalar(0.85 - pair * 0.08);
+            leaf.castShadow = true;
+            frond.add(leaf);
+          });
+        }
+        pg.add(frond);
+      }
+    } else if (type === 3) {
+      // SPECIES 3: FIDDLE-LEAF FIG (Ficus Tree) in Executive Dark-Walnut & Brushed Brass Planter
+      const soilY = buildCleanPlanter(pg, { topR: 0.31, botR: 0.25, potH: 0.50, baseY: 0, potHex: '#3b2618', rimMat: M.gold, pebbles: 'light' });
+      // Sculpted woody trunk + 3 natural angled branches
+      cyl(pg, 0.042, 0.62, PLANT_MATS.bark, 0, soilY + 0.30, 0);
+      const branches = [[0, 0.56, 0, 0, 0], [0.16, 0.48, 0.10, -0.45, 0.3], [-0.15, 0.44, -0.12, 0.42, -0.35], [0.06, 0.50, -0.16, -0.2, -0.45]];
+      branches.forEach(([bx, by, bz, rz, rx], bIdx) => {
+        if (bIdx > 0) {
+          const br = cyl(pg, 0.022, 0.34, PLANT_MATS.bark, bx * 0.65, soilY + by, bz * 0.65);
+          br.rotation.set(rx, 0, rz);
+        }
+        // Cluster of broad sculpted fiddle-shaped leaves on each branch crown
+        for (let k = 0; k < 5; k++) {
+          const la = (k / 5) * Math.PI * 2 + bIdx * 0.7;
+          const lf = new THREE.Mesh(PLANT_GEO.fiddle, (k + bIdx) % 2 === 0 ? PLANT_MATS.emeraldDark : PLANT_MATS.emeraldLite);
+          lf.position.set(bx * 1.15 + Math.cos(la) * 0.08, soilY + by + 0.14 + (k % 2) * 0.10, bz * 1.15 + Math.sin(la) * 0.08);
+          lf.rotation.set(0.55 + (k % 3) * 0.16, la, 0.12);
+          lf.scale.setScalar(0.84 + (k % 2) * 0.18);
+          lf.castShadow = true;
+          pg.add(lf);
+        }
+      });
+    } else {
+      // SPECIES 4: DRACAENA / BAMBU REJEKI BERTINGKAT in Tapered Sand-Stone Planter
+      const soilY = buildCleanPlanter(pg, { topR: 0.29, botR: 0.20, potH: 0.52, baseY: 0, potHex: '#b8aa96', rimMat: pbr('#8a7d6b', 0.1, 0.6), pebbles: 'light' });
+      const canes = [[-0.08, -0.05, 0.42], [0.09, 0.02, 0.64], [-0.02, 0.09, 0.84]];
+      canes.forEach(([cx, cz, ch], cIdx) => {
+        cyl(pg, 0.026, ch, PLANT_MATS.bark, cx, soilY + ch * 0.5, cz);
+        // Starburst rosette of 7 pointed Dracaena leaves crowning each cane
+        for (let k = 0; k < 7; k++) {
+          const la = (k / 7) * Math.PI * 2 + cIdx * 0.5;
+          const sp = new THREE.Mesh(PLANT_GEO.palmBlade, k % 2 ? PLANT_MATS.emeraldLite : PLANT_MATS.emeraldMid);
+          sp.position.set(cx, soilY + ch - 0.02, cz);
+          sp.rotation.set(0.68 + (k % 2) * 0.18, la, 0);
+          sp.scale.set(0.95, 0.72 + (k % 2) * 0.14, 1);
+          sp.castShadow = true;
+          pg.add(sp);
+        }
+      });
+    }
+
+    buildTarget.add(pg);
+    if (withCollider) addCollider(px, pz, 0.42 * scale, 0.42 * scale, 0, buildFloorNum);
   }
 
   addOfficePlant(-10.1, -8.6, 1.05, true);
@@ -432,8 +739,14 @@
     teak: pbr('#7a4b2a', 0.08, 0.50)
   };
   const kbTopMat = new THREE.MeshStandardMaterial({ map: Textures.keyboardTex(), roughness: 0.45 });
-  const scrOkMats = [0, 1, 2].map(v => new THREE.MeshBasicMaterial({ map: Textures.pcScreenTex(false, v) }));
-  const scrBadMat = new THREE.MeshBasicMaterial({ map: Textures.pcScreenTex(true) });
+  const okScreenMats = {};
+  ['exec', 'finance', 'dev', 'design', 'support', 'video', 'cyber', 'ai'].forEach(r => {
+    okScreenMats[r] = new THREE.MeshBasicMaterial({ map: Textures.pcScreenTex(false, r) });
+  });
+  const badScreenMats = {};
+  ['net', 'hw', 'virus', 'sec', 'display', 'print'].forEach(ft => {
+    badScreenMats[ft] = new THREE.MeshBasicMaterial({ map: Textures.pcScreenTex(true, ft) });
+  });
 
   // Mini Pantry & Coffee Bar (Left Wall: Espresso Counter + Water Cooler)
   const pantry = new THREE.Group();
@@ -451,35 +764,34 @@
   officeScene.add(pantry);
   addCollider(-10.25, 3.6, 0.48, 1.15, 0);
 
-  // Print & Filing Hub (Right Wall: Steel Filing Cabinet + Enterprise Multifunction Copier)
+  // Print & Filing Hub (tucked cleanly south-east at z = 5.4, well clear of the East Wing doorway!)
   const printHub = new THREE.Group();
-  printHub.position.set(10.20, 0, 3.3);
-  box(printHub, 0.74, 1.56, 1.02, M.darkMetal, 0, 0.78, -0.58);
-  for (let dr = 0; dr < 3; dr++) box(printHub, 0.05, 0.36, 0.84, M.nickel, -0.37, 0.32 + dr * 0.46, -0.58);
-  // Multifunction Office Copier/Printer
-  box(printHub, 0.78, 0.96, 0.86, pbr('#94a3b8', 0.12, 0.52), 0, 0.48, 0.58);
-  box(printHub, 0.74, 0.16, 0.82, M.pvcDark, 0, 1.04, 0.58);
-  box(printHub, 0.06, 0.14, 0.28, new THREE.MeshBasicMaterial({ color: '#38bdf8' }), -0.39, 0.96, 0.42);
+  printHub.position.set(10.20, 0, 5.45);
+  box(printHub, 0.72, 1.56, 0.96, M.darkMetal, 0, 0.78, -0.52);
+  for (let dr = 0; dr < 3; dr++) box(printHub, 0.05, 0.36, 0.78, M.nickel, -0.36, 0.32 + dr * 0.46, -0.52);
+  box(printHub, 0.74, 0.96, 0.80, pbr('#94a3b8', 0.12, 0.52), 0, 0.48, 0.50);
+  box(printHub, 0.70, 0.16, 0.76, M.pvcDark, 0, 1.04, 0.50);
+  box(printHub, 0.06, 0.14, 0.26, new THREE.MeshBasicMaterial({ color: '#38bdf8' }), -0.37, 0.96, 0.36);
   officeScene.add(printHub);
-  addCollider(10.20, 3.3, 0.50, 1.10, 0);
+  addCollider(10.20, 5.45, 0.46, 0.98, 0);
 
-  // Mobile Agile / Network Topology Whiteboard near Design Studio (Right-Mid)
+  // Mobile Agile Whiteboard tucked flat against the Data Center glass wall (well north of doorway!)
   const wbGroup = new THREE.Group();
-  wbGroup.position.set(9.85, 0, -2.55);
-  wbGroup.rotation.y = -0.52;
+  wbGroup.position.set(9.45, 0, -3.25);
+  wbGroup.rotation.y = 0;
   [-0.78, 0.78].forEach(lx => {
     cyl(wbGroup, 0.035, 1.92, M.darkMetal, lx, 0.96, 0);
-    box(wbGroup, 0.08, 0.06, 0.48, M.pvcDark, lx, 0.03, 0);
+    box(wbGroup, 0.08, 0.06, 0.42, M.pvcDark, lx, 0.03, 0);
   });
   box(wbGroup, 1.66, 1.14, 0.07, M.darkMetal, 0, 1.48, 0);
   const wbPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 1.04), new THREE.MeshBasicMaterial({ map: Textures.whiteboardTex() }));
   wbPlane.position.set(0, 1.48, 0.042);
   wbGroup.add(wbPlane);
   officeScene.add(wbGroup);
-  addCollider(9.85, -2.55, 0.88, 0.30, -0.52);
+  addCollider(9.45, -3.25, 0.86, 0.24, 0);
 
-  // Guest Waiting Lounge Sofas (Front-Left & Front-Right corners, cleanly out of walkways!)
-  [[-9.55, 7.25, 0.55, '#1e3a5f'], [9.55, 7.25, -0.55, '#1b4332']].forEach(([sx, sz, sry, scol]) => {
+  // Guest Waiting Lounge Sofa (Front-Left corner of IT Wing; SE corner stays open!)
+  [[-9.55, 7.25, 0.55, '#1e3a5f']].forEach(([sx, sz, sry, scol]) => {
     const sofa = new THREE.Group();
     sofa.position.set(sx, 0, sz);
     sofa.rotation.y = sry;
@@ -487,7 +799,6 @@
     box(sofa, 1.56, 0.34, 0.74, fabMat, 0, 0.25, 0);
     box(sofa, 1.56, 0.52, 0.16, fabMat, 0, 0.62, -0.29);
     [-0.72, 0.72].forEach(ax => box(sofa, 0.14, 0.46, 0.74, fabMat, ax, 0.38, 0));
-    // Accent cushion + sleek walnut legs
     box(sofa, 0.30, 0.26, 0.12, pbr('#d97706', 0.04, 0.88), -0.44, 0.54, -0.14).rotation.z = 0.16;
     [[-0.66, -0.28], [0.66, -0.28], [-0.66, 0.28], [0.66, 0.28]].forEach(([lx, lz]) => {
       cyl(sofa, 0.03, 0.10, M.darkMetal, lx, 0.05, lz);
@@ -496,25 +807,642 @@
     addCollider(sx, sz, 0.84, 0.44, sry);
   });
 
+  // =========================================================================
+  // ADJACENT EAST DIVISION WING (x: +11.0 .. +25.0):
+  // Glass Corridor Gateway + Executive Conference Room + Creative/Finance Pod + Breakout Lounge
+  // =========================================================================
+
+  // 1. Inter-Division Full-Height Glass Wall at x = 11.0 with Wide 4.6-unit Open Passage (z: -2.3..+2.3)
+  addPartition(11.0, -5.9, 7.2, Math.PI / 2, 'glass');
+  addPartition(11.0,  5.9, 7.2, Math.PI / 2, 'glass');
+  // Overhead doorway transom + subtle teal doorway mat (100% open passage, zero obstacles!)
+  box(officeScene, 0.14, 0.12, 4.64, frameAlumMat, 11.0, 2.22, 0);
+  box(officeScene, 1.45, 0.014, 3.6, pbr('#14b8a6', 0.1, 0.7, { opacity: 0.22 }), 11.0, 0.012, 0);
+  const wingSign = Hardware.makeLabelSprite('DIVISI KREATIF & BISNIS', '#0f172a', '#f59e0b');
+  wingSign.scale.set(2.15, 0.28, 1);
+  wingSign.position.set(11.0, 2.62, 0);
+  officeScene.add(wingSign);
+
+  // 2. Executive Glass Conference Room (North-East: x 11.2..24.8, z -9.4..-2.5)
+  addPartition(19.6, -2.5, 10.4, 0, 'glass'); // Leaves wide 3.4-unit doorway at x 11.0..14.4
+  const confSign = Hardware.makeLabelSprite('RUANG RAPAT EKSEKUTIF', '#0f172a', '#38bdf8');
+  confSign.scale.set(1.95, 0.26, 1);
+  confSign.position.set(19.6, 2.52, -2.5);
+  officeScene.add(confSign);
+
+  // Conference Carpet + Lounge Carpet + Creative Pod Rug
+  addFloorZone(18.1, -6.0, 10.6, 5.6, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#222b38', '#2d394a'), roughness: 0.92 }), '#b45309');
+  addFloorZone(14.3,  6.8,  5.0, 4.0, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#243430', '#2e443e'), roughness: 0.92 }), '#0f766e');
+
+  // Back-Wall 85" Presentation Smart TV + Soundbar + Warm Credenza inside Conference Room
+  box(officeScene, 3.84, 2.04, 0.11, M.pvcBlack, 18.1, 1.82, -OFFICE_D / 2 + 0.11);
+  const tvScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.66, 1.86),
+    new THREE.MeshBasicMaterial({ map: Textures.meetingSlideTex() })
+  );
+  tvScreen.position.set(18.1, 1.82, -OFFICE_D / 2 + 0.175);
+  officeScene.add(tvScreen);
+  box(officeScene, 2.20, 0.14, 0.16, M.pvcDark, 18.1, 0.70, -OFFICE_D / 2 + 0.16); // Soundbar
+  // Low walnut credenza beneath TV
+  box(officeScene, 3.40, 0.56, 0.52, pbr('#3b281c', 0.08, 0.46), 18.1, 0.28, -9.05);
+  addCollider(18.1, -9.05, 1.75, 0.32, 0);
+
+  // Grand Executive Conference Table + 6 Swivel Chairs + Conference Speakerphone + Laptops
+  const confGroup = new THREE.Group();
+  confGroup.position.set(18.1, 0, -5.9);
+  const confTopMat = pbr('#4a3121', 0.10, 0.38);
+  const confTop = box(confGroup, 5.40, 0.12, 2.10, confTopMat, 0, 0.88, 0);
+  confTop.receiveShadow = true;
+  // Architectural twin steel pedestal bases + center brushed cable/power hub
+  [-1.65, 1.65].forEach(lx => {
+    box(confGroup, 0.16, 0.84, 1.24, M.darkMetal, lx, 0.42, 0);
+    box(confGroup, 0.65, 0.06, 1.48, M.darkMetal, lx, 0.03, 0);
+  });
+  box(confGroup, 1.35, 0.03, 0.28, M.nickel, 0, 0.945, 0); // Recessed conference power hub
+  // Polycom Conference Speakerphone Puck in center + 2 open laptops + mugs
+  cyl(confGroup, 0.18, 0.05, M.pvcBlack, 0, 0.965, 0);
+  cyl(confGroup, 0.05, 0.06, new THREE.MeshBasicMaterial({ color: '#22c55e' }), 0, 0.97, 0);
+  [[-1.45, -0.58, 0.12], [1.35, 0.56, Math.PI - 0.18]].forEach(([lx, lz, lry]) => {
+    const lap = new THREE.Group();
+    lap.position.set(lx, 0.95, lz);
+    lap.rotation.y = lry;
+    box(lap, 0.42, 0.02, 0.30, M.nickel, 0, 0.01, 0);
+    const lid = box(lap, 0.42, 0.28, 0.02, M.nickel, 0, 0.14, -0.14);
+    lid.rotation.x = -0.22;
+    box(lap, 0.36, 0.22, 0.025, new THREE.MeshBasicMaterial({ color: '#38bdf8' }), 0, 0.14, -0.13).rotation.x = -0.22;
+    confGroup.add(lap);
+  });
+  [-0.95, 0.88, 1.92].forEach((mx, idx) => {
+    cyl(confGroup, 0.065, 0.13, pbr(['#e2e8f0', '#d97706', '#0d9488'][idx], 0.12, 0.38), mx, 1.005, idx % 2 ? 0.52 : -0.56);
+  });
+  // 6 Sleek Executive Conference Chairs (3 North, 3 South)
+  const confChairMat = pbr('#1e293b', 0.12, 0.65);
+  [-1.65, 0, 1.65].forEach(cx => {
+    [-1.28, 1.28].forEach(cz => {
+      const ch = new THREE.Group();
+      ch.position.set(cx, 0, cz);
+      ch.rotation.y = cz < 0 ? 0 : Math.PI;
+      box(ch, 0.58, 0.08, 0.54, confChairMat, 0, 0.54, 0);
+      box(ch, 0.54, 0.58, 0.07, confChairMat, 0, 0.86, -0.24);
+      cyl(ch, 0.04, 0.46, M.nickel, 0, 0.28, 0);
+      box(ch, 0.52, 0.04, 0.07, M.pvcBlack, 0, 0.05, 0);
+      box(ch, 0.07, 0.04, 0.52, M.pvcBlack, 0, 0.05, 0);
+      confGroup.add(ch);
+    });
+  });
+  officeScene.add(confGroup);
+  addCollider(18.1, -5.9, 2.85, 1.62, 0);
+
+  // Catering Beverage Sideboard inside East Wall of Conference Room
+  const confBar = new THREE.Group();
+  confBar.position.set(24.25, 0, -5.9);
+  box(confBar, 0.68, 0.88, 2.40, pbr('#3b281c', 0.08, 0.48), 0, 0.44, 0);
+  box(confBar, 0.72, 0.05, 2.46, pbr('#cbd5e1', 0.18, 0.42), 0, 0.90, 0);
+  cyl(confBar, 0.14, 0.34, M.nickel, 0, 1.09, -0.58); // Coffee urn
+  cyl(confBar, 0.12, 0.26, pbr('#38bdf8', 0.1, 0.18, { opacity: 0.7 }), 0, 1.05, 0.12); // Water carafe
+  box(confBar, 0.36, 0.12, 0.44, pbr('#f59e0b', 0.08, 0.6), 0, 0.98, 0.72); // Snack tray
+  officeScene.add(confBar);
+  addCollider(24.25, -5.9, 0.44, 1.28, 0);
+
+  // 3. Acoustic Wood-Slat Divider between Breakout Lounge & Product/Biz Zone (x = 17.5)
+  addPartition(17.5, 6.2, 3.6, Math.PI / 2, 'slat');
+
+  // 4. Illuminated Snack & Beverage Vending Machine + Recycling Bin (Far-East Wall, z = 3.2)
+  const vending = new THREE.Group();
+  vending.position.set(24.25, 0, 3.2);
+  box(vending, 0.86, 2.02, 1.18, pbr('#111827', 0.35, 0.42), 0, 1.01, 0);
+  const vendFront = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.06, 1.84),
+    new THREE.MeshBasicMaterial({ map: Textures.vendingTex() })
+  );
+  vendFront.rotation.y = -Math.PI / 2;
+  vendFront.position.set(-0.44, 1.01, 0);
+  vending.add(vendFront);
+  // Sleek recycling bin beside vending machine
+  box(vending, 0.46, 0.66, 0.42, pbr('#0f766e', 0.15, 0.55), -0.05, 0.33, 0.92);
+  box(vending, 0.48, 0.06, 0.44, M.pvcDark, -0.05, 0.68, 0.92);
+  officeScene.add(vending);
+  addCollider(24.25, 3.2, 0.52, 0.98, 0);
+
+  // 5. Breakout Lounge & Mini Cafe (South-East: L-Sectional Sofa + Round Coffee Table + Arched Floor Lamp)
+  const lounge = new THREE.Group();
+  lounge.position.set(14.3, 0, 6.8);
+  const lSofaMat = pbr('#2d4a3e', 0.04, 0.88);
+  // Main back sofa section along south edge
+  box(lounge, 2.45, 0.36, 0.80, lSofaMat, -0.35, 0.26, 0.85);
+  box(lounge, 2.45, 0.54, 0.18, lSofaMat, -0.35, 0.64, 1.18);
+  // L-return chaise section along west edge
+  box(lounge, 0.80, 0.36, 1.75, lSofaMat, -1.20, 0.26, -0.15);
+  box(lounge, 0.18, 0.54, 1.75, lSofaMat, -1.52, 0.64, -0.15);
+  // Accent pillows
+  box(lounge, 0.34, 0.28, 0.12, pbr('#d97706', 0.04, 0.88), -0.95, 0.56, 0.95).rotation.z = 0.18;
+  box(lounge, 0.34, 0.28, 0.12, pbr('#0ea5e9', 0.04, 0.88),  0.32, 0.56, 0.95).rotation.z = -0.14;
+  // Round Walnut Coffee Table + Art Magazine + Ceramic Mug
+  cyl(lounge, 0.64, 0.06, pbr('#5c3d28', 0.08, 0.45), 0.35, 0.42, -0.35);
+  cyl(lounge, 0.05, 0.40, M.darkMetal, 0.35, 0.20, -0.35);
+  cyl(lounge, 0.32, 0.04, M.darkMetal, 0.35, 0.02, -0.35);
+  box(lounge, 0.34, 0.025, 0.26, pbr('#e2e8f0', 0.05, 0.7), 0.18, 0.46, -0.42).rotation.y = 0.3;
+  cyl(lounge, 0.055, 0.12, pbr('#f59e0b', 0.12, 0.35), 0.56, 0.51, -0.22);
+  // Standing Arched Floor Reading Lamp in Lounge Corner
+  cyl(lounge, 0.22, 0.05, M.darkMetal, -1.95, 0.025, 1.35);
+  cyl(lounge, 0.028, 1.95, M.nickel, -1.95, 1.00, 1.35);
+  const archTop = cyl(lounge, 0.025, 0.72, M.nickel, -1.68, 1.92, 1.15);
+  archTop.rotation.z = -0.82; archTop.rotation.x = -0.35;
+  cyl(lounge, 0.20, 0.22, pbr('#1e293b', 0.18, 0.48), -1.38, 1.80, 0.98);
+  cyl(lounge, 0.15, 0.04, new THREE.MeshBasicMaterial({ color: '#fde68a' }), -1.38, 1.70, 0.98);
+  officeScene.add(lounge);
+  addCollider(13.95, 7.65, 1.35, 0.48, 0);
+  addCollider(13.10, 6.65, 0.48, 0.95, 0);
+  addCollider(14.65, 6.45, 0.70, 0.70, 0);
+
+  // Additional Lush Potted Plants framing the East Wing Corners
+  addOfficePlant(11.85, -8.65, 0.96, true);
+  addOfficePlant(24.15, -8.65, 1.02, true);
+  addOfficePlant(24.15,  8.65, 1.05, true);
+
+  // Move all Floor 1 architectural geometry cleanly into floor1Group!
+  while (officeScene.children.length > baseOfficeChildCount) {
+    floor1Group.add(officeScene.children[baseOfficeChildCount]);
+  }
+  officeScene.add(floor1Group);
+  officeScene.add(floor2Group);
+
+  // Real 3D Architectural Glass & Oak Staircase (Wide open entrance at x: 3.7, z: 6.35 -> walk right in!)
+  const STAIR = { cx: 3.7, minX: 2.82, maxX: 4.58, entryZ: 6.35, endZ: 8.65 };
+
+  function buildStaircase3D(parentGroup, floorNum) {
+    const sg = new THREE.Group();
+    sg.position.set(STAIR.cx, 0, 0);
+    const goingUp = (floorNum === 1);
+    const accentHex = goingUp ? '#14b8a6' : '#38bdf8';
+    const treadMat = pbr('#7a5638', 0.08, 0.50);
+    const steelMat = pbr('#1e293b', 0.65, 0.36);
+
+    // Wide welcoming threshold floor strip at stair entry (z = 6.28)
+    box(sg, 1.82, 0.025, 0.18, new THREE.MeshBasicMaterial({ color: accentHex }), 0, 0.015, 6.28);
+
+    // 10 Real 3D Floating Oak Steps (wide 1.72u treads so walking in is effortless!)
+    const stepCount = 10;
+    for (let s = 0; s < stepCount; s++) {
+      const sz = 6.52 + s * 0.235;
+      const sy = goingUp ? (0.14 + s * 0.215) : (-0.12 - s * 0.195);
+      box(sg, 1.72, 0.07, 0.26, treadMat, 0, sy, sz);
+      box(sg, 1.70, 0.018, 0.03, M.nickel, 0, sy + 0.038, sz - 0.11);
+      box(sg, 0.18, 0.18, 0.24, steelMat, 0, sy - 0.10, sz + 0.02);
+    }
+
+    if (goingUp) {
+      box(sg, 1.92, 0.12, 0.62, treadMat, 0, 2.24, 9.02);
+      [-0.82, 0.82].forEach(rx => {
+        const str = box(sg, 0.08, 0.18, 3.15, steelMat, rx, 1.05, 7.65);
+        str.rotation.x = -0.68;
+      });
+    } else {
+      box(sg, 1.82, 0.03, 2.82, pbr('#070b14', 0.1, 0.9), 0, 0.014, 7.86);
+    }
+
+    // Transparent Glass Balustrades + Brushed Steel Handrails on Left, Right & Back
+    [-0.95, 0.95].forEach(rx => {
+      if (goingUp) {
+        const rail = box(sg, 0.06, 0.06, 3.15, M.nickel, rx, 2.02, 7.65);
+        rail.rotation.x = -0.68;
+        const gl = box(sg, 0.035, 0.92, 2.95, glassPaneMat, rx, 1.52, 7.65);
+        gl.rotation.x = -0.68;
+        box(sg, 0.07, 1.05, 0.07, M.nickel, rx, 0.52, 6.48);
+        box(sg, 0.07, 1.05, 0.07, M.nickel, rx, 2.75, 9.15);
+      } else {
+        box(sg, 0.06, 0.06, 2.85, M.nickel, rx, 1.05, 7.85);
+        box(sg, 0.035, 0.94, 2.80, glassPaneMat, rx, 0.54, 7.85);
+        [6.48, 7.85, 9.24].forEach(pz => box(sg, 0.07, 1.08, 0.07, M.nickel, rx, 0.54, pz));
+      }
+    });
+    box(sg, 1.98, 0.06, 0.06, M.nickel, 0, goingUp ? 3.22 : 1.05, 9.24);
+    box(sg, 1.92, 0.94, 0.035, glassPaneMat, 0, goingUp ? 2.72 : 0.54, 9.24);
+
+    const sign = Hardware.makeLabelSprite(goingUp ? 'TANGGA LT. 2' : 'TANGGA LT. 1', '#0f172a', accentHex);
+    sign.scale.set(1.42, 0.23, 1);
+    sign.position.set(0, goingUp ? 2.95 : 1.62, 8.95);
+    sg.add(sign);
+
+    const stairHit = new THREE.Mesh(GEO.box, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.001, depthWrite: false }));
+    stairHit.scale.set(2.10, 2.8, 3.0);
+    stairHit.position.set(0, 1.1, 7.85);
+    stairHit.userData.isStair = true;
+    sg.add(stairHit);
+    floorLiftHits[floorNum].push(stairHit);
+
+    parentGroup.add(sg);
+    // Side railing colliders start slightly past z = 6.72 for a wide, snag-free stair mouth!
+    addCollider(STAIR.cx - 1.06, 8.00, 0.08, 1.24, 0, floorNum);
+    addCollider(STAIR.cx + 1.06, 8.00, 0.08, 1.24, 0, floorNum);
+    addCollider(STAIR.cx, 9.32, 1.10, 0.08, 0, floorNum);
+  }
+  buildStaircase3D(floor1Group, 1);
+
+  // =========================================================================
+  // LANTAI 2 (FLOOR 2) - COMPLETELY DIFFERENT ARCHITECTURAL LAYOUT FROM FLOOR 1!
+  // Zones:
+  //   NW (-11..-2, -9..0): Divisi Developer (Agile Open Pod)
+  //   SW (-11..-2,  1..9): Divisi UI/UX (Creative Gallery Loft)
+  //   NC ( -1..10, -9..0): Divisi Cyber Security (SOC War-Room)
+  //   CE ( 11..17, -9..3): Ruang Khusus Supervisor (Glass Office)
+  //   SE ( 11..17,  4..9): Mini Lounge & Coffee Corner Lt. 2
+  //   FE ( 18..25, -9..9): Ruang Khusus Manager Lt. 2 (Grand Executive Suite)
+  // =========================================================================
+  buildFloorNum = 2;
+  buildTarget = floor2Group;
+
+  // Floor 2 Distinct Floor Materials: West Obsidian Tech Grid + East Ivory Marble
+  const cyberMaps = Textures.cyberFloor();
+  const f2WestFloor = new THREE.Mesh(
+    GEO.box,
+    new THREE.MeshStandardMaterial({ map: cyberMaps.map, bumpMap: cyberMaps.bump, bumpScale: 0.015, roughness: 0.34, metalness: 0.22 })
+  );
+  f2WestFloor.scale.set(OFFICE_W, 0.2, OFFICE_D);
+  f2WestFloor.position.set(0, -0.1, 0);
+  f2WestFloor.receiveShadow = true;
+  floor2Group.add(f2WestFloor);
+
+  const marbleMaps = Textures.marbleFloor();
+  const f2EastFloor = new THREE.Mesh(
+    GEO.box,
+    new THREE.MeshStandardMaterial({ map: marbleMaps.map, bumpMap: marbleMaps.bump, bumpScale: 0.012, roughness: 0.32, metalness: 0.14 })
+  );
+  f2EastFloor.scale.set(EAST_W, 0.2, OFFICE_D);
+  f2EastFloor.position.set(OFFICE_W / 2 + EAST_W / 2, -0.1, 0);
+  f2EastFloor.receiveShadow = true;
+  floor2Group.add(f2EastFloor);
+  box(floor2Group, 0.18, 0.02, OFFICE_D, M.gold, OFFICE_W / 2, 0.008, 0);
+  floorWalkMeshes[2].push(f2WestFloor, f2EastFloor);
+
+  // Floor 2 Walls & High-Altitude Night Metropolis Skyline Windows
+  const f2WallWestMat = pbr('#151d2e', 0.08, 0.78);
+  const f2WallEastMat = pbr('#2e333c', 0.06, 0.80);
+  box(floor2Group, OFFICE_W, 3.35, 0.32, f2WallWestMat, 0, 1.675, -OFFICE_D / 2 - 0.16).receiveShadow = true;
+  box(floor2Group, EAST_W,   3.35, 0.32, f2WallEastMat, OFFICE_W / 2 + EAST_W / 2, 1.675, -OFFICE_D / 2 - 0.16).receiveShadow = true;
+  box(floor2Group, TOTAL_W, 0.20, 0.38, trimDarkMat, OFFICE_CENTER_X, 0.10, -OFFICE_D / 2 - 0.13);
+  box(floor2Group, TOTAL_W, 0.14, 0.38, trimDarkMat, OFFICE_CENTER_X, 3.32, -OFFICE_D / 2 - 0.13);
+  const f2SideWalls = [
+    box(floor2Group, 0.32, 3.35, OFFICE_D, f2WallWestMat, OFFICE_MIN_X - 0.16, 1.675, 0),
+    box(floor2Group, 0.32, 3.35, OFFICE_D, f2WallEastMat, OFFICE_MAX_X + 0.16, 1.675, 0),
+    box(floor2Group, TOTAL_W, 3.35, 0.32, f2WallWestMat, OFFICE_CENTER_X, 1.675, OFFICE_D / 2 + 0.16)
+  ];
+  f2SideWalls.forEach(w => (w.visible = false));
+  floorSideWalls[2].push(...f2SideWalls);
+
+  // Pilasters aligned to Floor 2's unique room grid (-10.75, -1.8, 10.6, 18.0, 24.75)
+  [[-10.75, '#38bdf8'], [-1.8, '#22d3ee'], [10.6, '#f59e0b'], [18.0, '#fbbf24'], [24.75, '#fbbf24']].forEach(([cx, col]) => {
+    box(floor2Group, 0.42, 3.35, 0.38, pbr('#121a29', 0.22, 0.65), cx, 1.675, -OFFICE_D / 2 + 0.04);
+    box(floor2Group, 0.06, 2.35, 0.05, new THREE.MeshBasicMaterial({ color: col }), cx, 1.75, -OFFICE_D / 2 + 0.24);
+  });
+
+  // High-Altitude Night Metropolis Skyline Windows placed uniquely for Floor 2 rooms
+  const nightWinMat = new THREE.MeshBasicMaterial({ map: Textures.nightSkyline() });
+  [[-6.3, 4.2], [14.3, 3.8], [21.4, 4.6]].forEach(([wx, winW]) => {
+    box(floor2Group, winW, 1.78, 0.12, trimDarkMat, wx, 1.84, -OFFICE_D / 2 + 0.04);
+    box(floor2Group, winW + 0.14, 0.09, 0.26, pbr('#334155', 0.4, 0.44), wx, 0.94, -OFFICE_D / 2 + 0.10);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(winW - 0.22, 1.56), nightWinMat);
+    pane.position.set(wx, 1.84, -OFFICE_D / 2 + 0.108);
+    floor2Group.add(pane);
+    [-1.15, 1.15].forEach(mx => box(floor2Group, 0.06, 1.58, 0.08, M.darkMetal, wx + mx, 1.84, -OFFICE_D / 2 + 0.11));
+  });
+
+  // SOC Global Threat Wall Display in North-Center War-Room (x = 3.4)
+  box(floor2Group, 4.30, 2.08, 0.12, M.pvcBlack, 3.4, 1.78, -OFFICE_D / 2 + 0.11);
+  box(floor2Group, 4.32, 0.05, 0.13, new THREE.MeshBasicMaterial({ color: '#22d3ee' }), 3.4, 0.72, -OFFICE_D / 2 + 0.12);
+  const socWallScr = new THREE.Mesh(new THREE.PlaneGeometry(4.12, 1.90), new THREE.MeshBasicMaterial({ map: Textures.socMapTex() }));
+  socWallScr.position.set(3.4, 1.78, -OFFICE_D / 2 + 0.18);
+  floor2Group.add(socWallScr);
+
+  // Unique Floor 2 Partitions (Completely different layout from Floor 1!)
+  // 1. Wood-slat gallery divider between Developer Loft (NW) & UI/UX Studio (SW)
+  addPartition(-6.8, 0.35, 6.2, 0, 'slat');
+  // 2. Glass wall separating Developer Loft (NW) from Cyber SOC War-Room (North-Center)
+  addPartition(-1.8, -5.8, 7.2, Math.PI / 2, 'glass');
+  // 3. Glass wall separating Cyber SOC (West) from Supervisor Office & East Wing (x = 10.8)
+  addPartition(10.8, -5.6, 7.6, Math.PI / 2, 'glass');
+  addPartition(10.8,  6.1, 6.8, Math.PI / 2, 'glass'); // Wide 4.5-unit open walkway at z = -1.8..+2.7
+  // 4. Dedicated Glass Supervisor Room south divider (x: 13.8..18.0, z = 2.6, open entrance x: 10.8..13.8)
+  addPartition(15.9, 2.6, 4.2, 0, 'glass');
+  // 5. Grand Manager Suite Glass Enclosure along x = 18.0 (wide open doorway z = -1.6..+2.2)
+  addPartition(18.0, -5.5, 7.8, Math.PI / 2, 'glass');
+  addPartition(18.0,  5.8, 7.2, Math.PI / 2, 'glass');
+  box(floor2Group, 0.14, 0.12, 3.85, M.gold, 18.0, 2.22, 0.3);
+
+  // Crisp Floor 2 Division Plaques
+  [
+    [-6.5, -1.5, 'DIVISI DEVELOPER', '#38bdf8'],
+    [-6.8,  0.35,'STUDIO UI/UX',     '#fb923c'],
+    [ 3.6, -1.8, 'CYBER SECURITY',   '#22d3ee'],
+    [15.6,  2.6, 'RUANG SUPERVISOR', '#f59e0b'],
+    [18.0,  0.3, 'RUANG MANAGER',    '#fbbf24']
+  ].forEach(([sx, sz, txt, col]) => {
+    const sp = Hardware.makeLabelSprite(txt, '#09101d', col);
+    sp.scale.set(1.75, 0.25, 1);
+    sp.position.set(sx, 2.52, sz);
+    floor2Group.add(sp);
+  });
+
+  // Distinct Floor 2 Zone Carpets (Different colors & geometry from Floor 1!)
+  addFloorZone(-6.5, -5.2, 8.0, 7.4, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#172334', '#213148'), roughness: 0.90 }), '#38bdf8');
+  addFloorZone(-6.7,  5.0, 7.6, 7.4, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#2b2628', '#3c3437'), roughness: 0.90 }), '#fb923c');
+  addFloorZone( 4.4, -5.2, 11.4, 7.4, new THREE.MeshStandardMaterial({ map: Textures.raisedServerFloor(), roughness: 0.50, metalness: 0.35 }), '#22d3ee');
+  addFloorZone(14.5, -3.5, 6.2, 10.6, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#242b38', '#30394a'), roughness: 0.90 }), '#f59e0b');
+  addFloorZone(21.4, -0.2, 6.2, 17.2, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#17362b', '#20493b'), roughness: 0.90 }), '#fbbf24');
+
+  // Developer Zone (NW): Agile Sprint Whiteboard along Far-West Wall
+  const devWb = new THREE.Group();
+  devWb.position.set(-10.2, 0, -5.2);
+  devWb.rotation.y = Math.PI / 2;
+  [-0.85, 0.85].forEach(lx => cyl(devWb, 0.035, 1.92, M.darkMetal, lx, 0.96, 0));
+  box(devWb, 1.82, 1.18, 0.07, M.darkMetal, 0, 1.48, 0);
+  const devWbPl = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 1.08), new THREE.MeshBasicMaterial({ map: Textures.whiteboardTex() }));
+  devWbPl.position.set(0, 1.48, 0.042);
+  devWb.add(devWbPl);
+  floor2Group.add(devWb);
+  addCollider(-10.2, -5.2, 0.32, 0.96, 0, 2);
+
+  // UI/UX Gallery Zone (SW): Framed Inspiration Wall Art + Color Swatch Easel + Beanbag Lounge
+  const uxWall = new THREE.Group();
+  uxWall.position.set(-10.25, 0, 5.2);
+  uxWall.rotation.y = Math.PI / 2;
+  box(uxWall, 1.65, 1.18, 0.08, trimDarkMat, 0, 1.56, 0);
+  const uxArtPl = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 1.04), new THREE.MeshBasicMaterial({ map: Textures.wallArtTex(1) }));
+  uxArtPl.position.set(0, 1.56, 0.05);
+  uxWall.add(uxArtPl);
+  floor2Group.add(uxWall);
+  addCollider(-10.25, 5.2, 0.30, 0.88, 0, 2);
+  // Colorful UI/UX studio pouf stools near gallery edge
+  [[-3.4, 7.6, '#ea580c'], [-3.4, 6.2, '#7e22ce']].forEach(([bx, bz, bcol]) => {
+    cyl(floor2Group, 0.38, 0.42, pbr(bcol, 0.05, 0.88), bx, 0.21, bz);
+    addCollider(bx, bz, 0.42, 0.42, 0, 2);
+  });
+
+  // Cyber Security SOC Zone (North-Center): 2 Illuminated Cloud Vault Server Racks tucked at NE corner of SOC
+  [7.8, 9.2].forEach((rx, rIdx) => {
+    box(floor2Group, 1.14, 2.46, 0.96, rackMetalMat, rx, 1.23, -8.50);
+    box(floor2Group, 0.96, 2.20, 0.04, pbr('#0284c7', 0.3, 0.2, { opacity: 0.35 }), rx, 1.23, -8.00);
+    for (let u = 0; u < 6; u++) {
+      const ledMat = new THREE.MeshBasicMaterial({ color: u % 2 ? '#22d3ee' : '#f59e0b' });
+      box(floor2Group, 0.14, 0.045, 0.05, ledMat, rx + 0.26, 0.38 + u * 0.34, -7.99);
+      serverRackLeds.push({ mat: ledMat, phase: 4.5 + rIdx * 1.9 + u * 1.1 });
+    }
+    addCollider(rx, -8.50, 0.64, 0.56, 0, 2);
+  });
+
+  // Supervisor Room (Center-East): Credenza & Bookshelf against Back Wall
+  const spvShelf = new THREE.Group();
+  spvShelf.position.set(14.5, 0, -8.95);
+  box(spvShelf, 2.8, 0.82, 0.56, pbr('#2d2520', 0.1, 0.5), 0, 0.41, 0);
+  box(spvShelf, 2.84, 0.05, 0.58, pbr('#4a3c32', 0.1, 0.45), 0, 0.84, 0);
+  floor2Group.add(spvShelf);
+  addCollider(14.5, -8.95, 1.45, 0.34, 0, 2);
+
+  // South-Center-East Mini Lounge & Coffee Corner outside Supervisor/Manager Rooms
+  const f2Lounge = new THREE.Group();
+  f2Lounge.position.set(14.5, 0, 6.7);
+  const emMat = pbr('#14533c', 0.06, 0.82);
+  [[-1.1, 0.55, 0.5], [1.1, 0.55, -0.5]].forEach(([ax, az, ary]) => {
+    const ch = new THREE.Group();
+    ch.position.set(ax, 0, az);
+    ch.rotation.y = ary;
+    box(ch, 0.90, 0.34, 0.84, emMat, 0, 0.26, 0);
+    box(ch, 0.90, 0.52, 0.16, emMat, 0, 0.62, 0.34);
+    [-0.41, 0.41].forEach(lx => box(ch, 0.12, 0.44, 0.80, emMat, lx, 0.38, 0));
+    box(ch, 0.28, 0.24, 0.10, pbr('#fbbf24', 0.06, 0.85), 0, 0.54, 0.20);
+    f2Lounge.add(ch);
+  });
+  cyl(f2Lounge, 0.60, 0.05, pbr('#e5e0d5', 0.12, 0.30), 0, 0.44, -0.45);
+  cyl(f2Lounge, 0.05, 0.42, M.gold, 0, 0.21, -0.45);
+  floor2Group.add(f2Lounge);
+  addCollider(13.4, 7.25, 0.54, 0.52, 0.5, 2);
+  addCollider(15.6, 7.25, 0.54, 0.52, -0.5, 2);
+  addCollider(14.5, 6.25, 0.66, 0.66, 0, 2);
+
+  // =========================================================================
+  // GRAND EXECUTIVE MANAGER SUITE (FLOOR 2 FAR-EAST: x 18.0..25.0, z -9.5..+9.5)
+  // Ultra-complete executive suite: Wood-Slat Cove Wall, North Credenza & Printer,
+  // Backlit Mahogany Library, Mini-Bar & Glass Fridge, 65" KPI Smart TV,
+  // Art Gallery Wall, Coat Stand, VIP Leather Sofa + Armchair + 2-Tier Marble Table + Arched Brass Lamp!
+  // =========================================================================
+
+  // 1. Luxury Back-Wall Wood-Slat Accent Panel + Warm Brass Cove Strip framing the Manager Skyline Window
+  const mgrSlatMat = pbr('#593822', 0.08, 0.52);
+  for (let sx = 18.45; sx <= 24.55; sx += 0.24) {
+    if (sx > 19.0 && sx < 23.8) continue; // Keep panoramic night window clear
+    box(floor2Group, 0.09, 2.95, 0.08, mgrSlatMat, sx, 1.68, -OFFICE_D / 2 + 0.05);
+  }
+  box(floor2Group, 6.2, 0.05, 0.08, new THREE.MeshBasicMaterial({ color: '#fbbf24' }), 21.4, 3.16, -OFFICE_D / 2 + 0.08);
+
+  // 2. North Executive Credenza, Personal Laser Printer, Trophies & Brass Globe (z = -9.0)
+  const mgrCred = new THREE.Group();
+  mgrCred.position.set(21.4, 0, -9.0);
+  box(mgrCred, 3.85, 0.80, 0.58, pbr('#3b2416', 0.08, 0.44), 0, 0.40, 0);
+  box(mgrCred, 3.92, 0.05, 0.62, pbr('#e5dfd5', 0.12, 0.30), 0, 0.825, 0); // Ivory marble top!
+  [-1.35, -0.45, 0.45, 1.35].forEach(hx => {
+    box(mgrCred, 0.025, 0.56, 0.02, pbr('#1f120b', 0.05, 0.6), hx, 0.42, 0.295);
+    box(mgrCred, 0.16, 0.025, 0.03, M.gold, hx + 0.20, 0.62, 0.305);
+  });
+  // Compact Executive Printer/Scanner on left
+  box(mgrCred, 0.62, 0.30, 0.42, pbr('#1e293b', 0.25, 0.45), -1.35, 0.99, 0);
+  box(mgrCred, 0.42, 0.03, 0.24, pbr('#f1f5f9', 0.05, 0.8), -1.35, 1.15, -0.06);
+  // Leather Document Trays & Stacked Executive Reports in center
+  box(mgrCred, 0.44, 0.06, 0.34, pbr('#1c1917', 0.1, 0.6), -0.35, 0.88, 0);
+  box(mgrCred, 0.38, 0.04, 0.28, pbr('#f8fafc', 0.05, 0.8), -0.35, 0.93, 0);
+  box(mgrCred, 0.44, 0.06, 0.34, pbr('#1c1917', 0.1, 0.6),  0.18, 0.88, 0);
+  // Golden Executive Globe & Championship Trophies on right
+  cyl(mgrCred, 0.11, 0.04, M.gold, 0.88, 0.87, 0);
+  cyl(mgrCred, 0.02, 0.14, M.gold, 0.88, 0.95, 0);
+  const mgrGlobe = new THREE.Mesh(GEO.sph, pbr('#0f766e', 0.20, 0.32));
+  mgrGlobe.scale.setScalar(0.15);
+  mgrGlobe.position.set(0.88, 1.12, 0);
+  mgrCred.add(mgrGlobe);
+  cyl(mgrCred, 0.08, 0.30, M.gold, 1.42, 1.00, -0.06);
+  cyl(mgrCred, 0.06, 0.22, M.gold, 1.66, 0.96, 0.05);
+  floor2Group.add(mgrCred);
+  addCollider(21.4, -9.0, 1.98, 0.36, 0, 2);
+
+  // Executive Suit / Coat Valet Stand (NW corner of Manager Suite)
+  const mgrCoat = new THREE.Group();
+  mgrCoat.position.set(18.75, 0, -7.45);
+  cyl(mgrCoat, 0.24, 0.05, pbr('#3b2416', 0.1, 0.45), 0, 0.025, 0);
+  cyl(mgrCoat, 0.032, 1.78, pbr('#3b2416', 0.1, 0.45), 0, 0.90, 0);
+  [0, 1.57, 3.14, 4.71].forEach(a => {
+    const hk = cyl(mgrCoat, 0.015, 0.24, M.gold, Math.cos(a) * 0.08, 1.72, Math.sin(a) * 0.08);
+    hk.rotation.z = -Math.cos(a) * 0.72; hk.rotation.x = Math.sin(a) * 0.72;
+  });
+  floor2Group.add(mgrCoat);
+  addCollider(18.75, -7.45, 0.30, 0.30, 0, 2);
+
+  // 3. Backlit Floor-to-Ceiling Mahogany Library & Display Showcase (East Wall, z = -4.6)
+  const mgrShelf = new THREE.Group();
+  mgrShelf.position.set(24.25, 0, -4.6);
+  box(mgrShelf, 0.64, 2.38, 3.10, pbr('#362013', 0.10, 0.44), 0, 1.19, 0);
+  // Brushed brass vertical frame stiles
+  [-1.50, 0, 1.50].forEach(sz => box(mgrShelf, 0.04, 2.34, 0.06, M.gold, -0.32, 1.19, sz));
+  const bookCols = ['#065f46', '#991b1b', '#1e3a8a', '#b45309', '#4c1d95', '#0f766e'];
+  for (let sh = 0; sh < 4; sh++) {
+    const sy = 0.42 + sh * 0.54;
+    box(mgrShelf, 0.60, 0.05, 2.98, M.gold, -0.03, sy, 0);
+    // Warm hidden LED under-shelf glow bar
+    box(mgrShelf, 0.04, 0.02, 2.84, new THREE.MeshBasicMaterial({ color: '#fde68a' }), -0.26, sy + 0.47, 0);
+    // Rich rows of hardcover books + decorative trophies/sculptures
+    for (let b = 0; b < 5; b++) {
+      box(mgrShelf, 0.28, 0.28 + ((b + sh) % 2) * 0.06, 0.11, pbr(bookCols[(b + sh * 2) % bookCols.length], 0.08, 0.68), -0.10, sy + 0.18, -1.25 + b * 0.13 + (sh % 2) * 1.45);
+    }
+    // Decorative brass vase or glass award on opposite half of shelf
+    if (sh % 2 === 0) cyl(mgrShelf, 0.08, 0.26, M.gold, -0.08, sy + 0.16, 0.72);
+    else box(mgrShelf, 0.26, 0.30, 0.36, pbr('#1e293b', 0.2, 0.5), -0.10, sy + 0.18, -0.78);
+  }
+  floor2Group.add(mgrShelf);
+  addCollider(24.25, -4.6, 0.42, 1.60, 0, 2);
+
+  // 4. Private Executive Mini-Bar, Glass Wine/Drink Fridge & Espresso Station (East Wall, z = 0.2)
+  const mgrBar = new THREE.Group();
+  mgrBar.position.set(24.25, 0, 0.2);
+  box(mgrBar, 0.74, 0.94, 2.25, pbr('#2b1a10', 0.10, 0.46), 0, 0.47, 0);
+  box(mgrBar, 0.78, 0.06, 2.32, pbr('#e5dfd5', 0.14, 0.28), 0, 0.97, 0); // Marble counter
+  // Built-in illuminated glass-front mini-fridge on south half
+  box(mgrBar, 0.04, 0.76, 0.84, pbr('#38bdf8', 0.15, 0.12, { opacity: 0.38 }), -0.37, 0.46, 0.56);
+  box(mgrBar, 0.05, 0.04, 0.76, new THREE.MeshBasicMaterial({ color: '#bae6fd' }), -0.34, 0.80, 0.56);
+  [-0.20, 0.04, 0.28].forEach((bz, idx) => {
+    cyl(mgrBar, 0.05, 0.24, pbr(['#16a34a', '#0284c7', '#d97706'][idx], 0.2, 0.25), -0.22, 0.32, 0.56 + bz);
+  });
+  // Chrome Espresso Machine + Porcelain Cups + Crystal Decanter on marble top
+  box(mgrBar, 0.44, 0.46, 0.46, M.nickel, -0.04, 1.23, -0.62);
+  box(mgrBar, 0.06, 0.18, 0.36, M.pvcBlack, -0.26, 1.32, -0.62);
+  box(mgrBar, 0.05, 0.03, 0.05, new THREE.MeshBasicMaterial({ color: '#f59e0b' }), -0.27, 1.39, -0.70);
+  cyl(mgrBar, 0.055, 0.11, pbr('#f8fafc', 0.08, 0.35), -0.10, 1.05, -0.06);
+  cyl(mgrBar, 0.055, 0.11, pbr('#f8fafc', 0.08, 0.35), -0.10, 1.05,  0.14);
+  cyl(mgrBar, 0.08, 0.26, pbr('#e0f2fe', 0.1, 0.12, { opacity: 0.75 }), -0.05, 1.13, 0.62);
+  // 2 Framed Modern Gallery Artworks above Mini-Bar on East Wall
+  [-0.58, 0.58].forEach((az, aIdx) => {
+    box(mgrBar, 0.06, 0.78, 0.96, M.gold, 0.36, 1.92, az);
+    const artM = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.68), new THREE.MeshBasicMaterial({ map: Textures.wallArtTex(aIdx) }));
+    artM.rotation.y = -Math.PI / 2;
+    artM.position.set(0.32, 1.92, az);
+    mgrBar.add(artM);
+  });
+  floor2Group.add(mgrBar);
+  addCollider(24.25, 0.2, 0.46, 1.20, 0, 2);
+
+  // 5. 65" Executive Wall Smart TV + Soundbar + Media Console facing VIP Lounge (East Wall, z = 4.6)
+  const mgrMedia = new THREE.Group();
+  mgrMedia.position.set(24.35, 0, 4.6);
+  box(mgrMedia, 0.54, 0.54, 2.45, pbr('#362013', 0.1, 0.45), 0, 0.27, 0);
+  box(mgrMedia, 0.56, 0.04, 2.50, M.gold, 0, 0.55, 0);
+  box(mgrMedia, 0.12, 1.48, 2.48, M.pvcBlack, 0.18, 1.62, 0);
+  const mgrTvScr = new THREE.Mesh(new THREE.PlaneGeometry(2.34, 1.34), new THREE.MeshBasicMaterial({ map: Textures.aiClusterTex() }));
+  mgrTvScr.rotation.y = -Math.PI / 2;
+  mgrTvScr.position.set(0.11, 1.62, 0);
+  mgrMedia.add(mgrTvScr);
+  box(mgrMedia, 0.14, 0.10, 1.45, M.pvcDark, 0.14, 0.78, 0); // Soundbar
+  floor2Group.add(mgrMedia);
+  addCollider(24.35, 4.6, 0.36, 1.30, 0, 2);
+
+  // 6. VIP Executive 1-on-1 Lounge (South Half): Raised Layered Rug (yOffset 0.012 -> ZERO Z-fighting!)
+  addFloorZone(21.4, 5.7, 4.9, 5.2, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#2c2824', '#3a342e'), roughness: 0.90 }), '#fbbf24', 0.012);
+
+  const mgrLounge = new THREE.Group();
+  mgrLounge.position.set(21.4, 0, 5.6);
+  const leatherMat = pbr('#2e1f18', 0.16, 0.44);
+  const velvetEm = pbr('#0f5132', 0.05, 0.85);
+  const velvetGold = pbr('#d97706', 0.05, 0.85);
+
+  // Tufted 3-Seater Leather Sofa along south end (local z = +2.15)
+  box(mgrLounge, 2.55, 0.36, 0.88, leatherMat, 0, 0.28, 2.10);
+  box(mgrLounge, 2.55, 0.56, 0.20, leatherMat, 0, 0.66, 2.46);
+  [-1.22, 1.22].forEach(ax => box(mgrLounge, 0.18, 0.48, 0.88, leatherMat, ax, 0.40, 2.10));
+  [[-1.12, 1.74], [1.12, 1.74], [-1.12, 2.46], [1.12, 2.46]].forEach(([lx, lz]) => cyl(mgrLounge, 0.03, 0.12, M.gold, lx, 0.06, lz));
+  // Velvet throw pillows on leather sofa
+  box(mgrLounge, 0.36, 0.30, 0.12, velvetEm, -0.82, 0.60, 2.26).rotation.z = 0.16;
+  box(mgrLounge, 0.36, 0.30, 0.12, velvetGold, 0.82, 0.60, 2.26).rotation.z = -0.14;
+
+  // Matching Executive Leather Armchair angled on west side (local x = -2.15, z = -0.25)
+  const mgrArm = new THREE.Group();
+  mgrArm.position.set(-2.05, 0, -0.25);
+  mgrArm.rotation.y = 1.05;
+  box(mgrArm, 0.96, 0.34, 0.88, leatherMat, 0, 0.28, 0);
+  box(mgrArm, 0.96, 0.54, 0.18, leatherMat, 0, 0.64, -0.35);
+  [-0.44, 0.44].forEach(ax => box(mgrArm, 0.14, 0.46, 0.84, leatherMat, ax, 0.40, 0));
+  box(mgrArm, 0.30, 0.26, 0.11, velvetEm, 0, 0.56, -0.20).rotation.z = -0.10;
+  mgrLounge.add(mgrArm);
+
+  // Two-Tier Ivory Marble & Brushed-Brass Coffee Table with Serving Tray, Coffee Pot, Cups & Leather Portfolio!
+  box(mgrLounge, 1.62, 0.05, 0.86, pbr('#ece6dc', 0.14, 0.26), 0, 0.44, -0.15); // Upper marble top
+  box(mgrLounge, 1.48, 0.035, 0.72, pbr('#3b2416', 0.10, 0.45), 0, 0.18, -0.15); // Lower walnut shelf
+  [[-0.74, -0.52], [0.74, -0.52], [-0.74, 0.22], [0.74, 0.22]].forEach(([lx, lz]) => cyl(mgrLounge, 0.028, 0.43, M.gold, lx, 0.215, lz));
+  // Brass serving tray + silver coffee pot + 2 porcelain cups + open leather folder
+  box(mgrLounge, 0.48, 0.02, 0.34, M.gold, -0.38, 0.475, -0.15);
+  cyl(mgrLounge, 0.065, 0.18, M.nickel, -0.48, 0.57, -0.18);
+  cyl(mgrLounge, 0.042, 0.08, pbr('#f8fafc', 0.08, 0.35), -0.26, 0.52, -0.08);
+  cyl(mgrLounge, 0.042, 0.08, pbr('#f8fafc', 0.08, 0.35), -0.26, 0.52, -0.24);
+  box(mgrLounge, 0.42, 0.028, 0.30, pbr('#1c1917', 0.12, 0.55), 0.36, 0.48, -0.12).rotation.y = -0.22;
+  box(mgrLounge, 0.36, 0.032, 0.24, pbr('#f8fafc', 0.05, 0.8), 0.36, 0.485, -0.12).rotation.y = -0.22;
+
+  // Tall Arched Brushed-Brass Reading Lamp in SE Sofa Corner
+  cyl(mgrLounge, 0.24, 0.05, M.gold, 2.05, 0.025, 2.45);
+  cyl(mgrLounge, 0.026, 2.05, M.gold, 2.05, 1.04, 2.45);
+  const archBrass = cyl(mgrLounge, 0.022, 0.82, M.gold, 1.72, 2.00, 2.25);
+  archBrass.rotation.z = 0.82; archBrass.rotation.x = 0.35;
+  cyl(mgrLounge, 0.22, 0.20, pbr('#1c1917', 0.2, 0.45), 1.38, 1.86, 2.06);
+  cyl(mgrLounge, 0.16, 0.04, new THREE.MeshBasicMaterial({ color: '#fde68a' }), 1.38, 1.77, 2.06);
+
+  floor2Group.add(mgrLounge);
+  addCollider(21.4, 7.70, 1.32, 0.50, 0, 2);
+  addCollider(19.35, 5.35, 0.54, 0.52, 1.05, 2);
+  addCollider(21.4, 5.45, 0.88, 0.48, 0, 2);
+  addCollider(23.45, 8.05, 0.28, 0.28, 0, 2);
+
+  // Lush Executive Plants (Fiddle-Leaf Fig in brass planter + Monstera + Palm) & Descending 3D Staircase
+  addOfficePlant(-10.1, -8.6, 0.96, true, 0);
+  addOfficePlant(-10.1,  8.6, 1.00, true, 2);
+  addOfficePlant( 11.6, -8.6, 0.88, true, 1);
+  addOfficePlant( 18.8, -8.6, 0.96, true, 3);
+  addOfficePlant( 24.1,  8.6, 1.08, true, 3);
+  buildStaircase3D(floor2Group, 2);
+
+  // Restore buildTarget defaults
+  buildFloorNum = 1;
+  buildTarget = floor1Group;
+
+  // 20 Workstations across BOTH Floors with Varied Random Computer Setups (desktop, dual_desktop, laptop_only, laptop_dock)!
   const OFFICE_LAYOUT = [
-    // Back Row (3 distinct rooms: Ruang Manajer, Area HRD Tengah, Ruang Server & Ops)
-    { x: -7.1, z: -6.7, ry: 0.20,  w: 2.85, d: 1.38, finish: 'espresso', style: 'l_exec',         dual: true,  prop: 'lamp' },
-    { x:  0.0, z: -6.6, ry: 0.0,   w: 2.40, d: 1.24, finish: 'oak',      style: 'classic_drawer', dual: false, prop: 'folders' },
-    { x:  6.3, z: -6.3, ry: -0.35, w: 2.75, d: 1.34, finish: 'slate',    style: 'u_ops',          dual: true,  prop: 'tablet' },
-    // Middle Row (Kubikel Keuangan, Pod Developer, Studio Desain)
-    { x: -7.4, z: -0.2, ry: 1.57,  w: 2.45, d: 1.26, finish: 'walnut',   style: 'pod_glass',      dual: false, prop: 'folders' },
-    { x: -1.4, z: -0.2, ry: 0.0,   w: 2.65, d: 1.30, finish: 'slate',    style: 'standing_shelf', dual: true,  prop: 'mug' },
-    { x:  7.3, z: -0.1, ry: -1.57, w: 2.65, d: 1.32, finish: 'oak',      style: 'creative_trestle', dual: false, prop: 'plant' },
-    // Front Row (Admin Printer, Marketing Island, Front-Office CS Reception Counter)
-    { x: -6.8, z:  5.8, ry: 0.32,  w: 2.35, d: 1.24, finish: 'teak',     style: 'classic_drawer', dual: false, prop: 'printer' },
-    { x:  0.0, z:  5.9, ry: 0.0,   w: 2.55, d: 1.28, finish: 'walnut',   style: 'pod_glass',      dual: false, prop: 'mug' },
-    { x:  6.8, z:  5.8, ry: -0.36, w: 2.70, d: 1.34, finish: 'slate',    style: 'counter_cs',     dual: true,  prop: 'notes' }
+    // ===== LANTAI 1 - SAYAP BARAT: DIVISI IT & INFRASTRUKTUR (PC 1 - 9) =====
+    // Manager Lt.1 (Pak Hendra) faces SOUTH-EAST directly toward the glass doorway (frontStand: true)!
+    { floor: 1, divGroup: 'it',       setup: 'laptop_dock',  frontStand: true, screenRole: 'exec',    screenRole2: 'finance', x: -7.4, z: -6.7, ry: Math.PI - 0.28, w: 2.85, d: 1.38, finish: 'espresso', style: 'l_exec',           prop: 'lamp' },
+    { floor: 1, divGroup: 'it',       setup: 'laptop_only',  screenRole: 'finance', screenRole2: 'exec',    x:  0.0, z: -6.6, ry: 0.0,   w: 2.40, d: 1.24, finish: 'oak',      style: 'classic_drawer',   prop: 'folders' },
+    { floor: 1, divGroup: 'it',       setup: 'dual_desktop', screenRole: 'dev',     screenRole2: 'cyber',   x:  6.3, z: -6.3, ry: -0.35, w: 2.75, d: 1.34, finish: 'slate',    style: 'u_ops',            prop: 'tablet' },
+    { floor: 1, divGroup: 'creative', setup: 'laptop_only',  screenRole: 'design',  screenRole2: 'video',   x: -7.4, z: -0.2, ry: 1.57,  w: 2.45, d: 1.26, finish: 'walnut',   style: 'pod_glass',        prop: 'folders' },
+    { floor: 1, divGroup: 'it',       setup: 'dual_desktop', screenRole: 'dev',     screenRole2: 'ai',      x: -1.4, z: -0.2, ry: 0.0,   w: 2.65, d: 1.30, finish: 'slate',    style: 'standing_shelf',   prop: 'mug' },
+    { floor: 1, divGroup: 'creative', setup: 'laptop_dock',  screenRole: 'design',  screenRole2: 'exec',    x:  6.4, z: -1.8, ry: 0.0,   w: 2.55, d: 1.28, finish: 'oak',      style: 'creative_trestle', prop: 'plant' },
+    { floor: 1, divGroup: 'creative', setup: 'desktop',      screenRole: 'finance', screenRole2: 'support', x: -6.8, z:  5.8, ry: 0.32,  w: 2.35, d: 1.24, finish: 'teak',     style: 'classic_drawer',   prop: 'printer' },
+    { floor: 1, divGroup: 'it',       setup: 'laptop_only',  screenRole: 'support', screenRole2: 'exec',    x: -0.2, z:  5.9, ry: 0.0,   w: 2.50, d: 1.26, finish: 'walnut',   style: 'pod_glass',        prop: 'mug' },
+    { floor: 1, divGroup: 'it',       setup: 'dual_desktop', screenRole: 'support', screenRole2: 'cyber',   x:  7.5, z:  5.9, ry: -0.20, w: 2.60, d: 1.30, finish: 'slate',    style: 'counter_cs',       prop: 'notes' },
+    // ===== LANTAI 1 - SAYAP TIMUR: DIVISI KREATIF & BISNIS (PC 10 - 12) =====
+    { floor: 1, divGroup: 'creative', setup: 'dual_desktop', screenRole: 'video',   screenRole2: 'design',  x: 14.8, z:  0.9, ry: 0.0,   w: 2.75, d: 1.32, finish: 'walnut',   style: 'standing_shelf',   prop: 'studio_audio' },
+    { floor: 1, divGroup: 'creative', setup: 'laptop_dock',  screenRole: 'finance', screenRole2: 'exec',    x: 20.6, z:  0.4, ry: -0.32, w: 2.55, d: 1.28, finish: 'oak',      style: 'classic_drawer',   prop: 'folders' },
+    { floor: 1, divGroup: 'creative', setup: 'laptop_only',  screenRole: 'exec',    screenRole2: 'support', x: 20.6, z:  6.0, ry: -0.38, w: 2.60, d: 1.30, finish: 'teak',     style: 'creative_trestle', prop: 'tablet' },
+    // ===== LANTAI 2 - DIVISI DEVELOPER (NW Agile Cluster: PC 13 - 14) =====
+    { floor: 2, divGroup: 'it',       setup: 'dual_desktop', screenRole: 'dev',     screenRole2: 'cyber',   x: -6.2, z: -6.8, ry: 0.12,  w: 2.75, d: 1.32, finish: 'slate',    style: 'standing_shelf',   prop: 'mug' },
+    { floor: 2, divGroup: 'it',       setup: 'laptop_dock',  screenRole: 'dev',     screenRole2: 'ai',      x: -5.8, z: -2.4, ry: Math.PI - 0.12, w: 2.65, d: 1.30, finish: 'walnut', style: 'pod_glass', prop: 'tablet' },
+    // ===== LANTAI 2 - DIVISI UI/UX (SW Creative Gallery: PC 15 - 16) =====
+    { floor: 2, divGroup: 'creative', setup: 'laptop_only',  screenRole: 'design',  screenRole2: 'video',   x: -7.2, z:  3.2, ry: 0.48,  w: 2.55, d: 1.28, finish: 'oak',      style: 'creative_trestle', prop: 'plant' },
+    { floor: 2, divGroup: 'creative', setup: 'laptop_dock',  screenRole: 'design',  screenRole2: 'video',   x: -6.8, z:  7.2, ry: 0.22,  w: 2.60, d: 1.30, finish: 'teak',     style: 'classic_drawer',   prop: 'studio_audio' },
+    // ===== LANTAI 2 - DIVISI CYBER SECURITY (North-Center SOC War-Room: PC 17 - 18) =====
+    { floor: 2, divGroup: 'cyber',    setup: 'dual_desktop', screenRole: 'cyber',   screenRole2: 'dev',     x:  1.4, z: -5.2, ry: 0.24,  w: 2.80, d: 1.35, finish: 'slate',    style: 'u_ops',            prop: 'tablet' },
+    { floor: 2, divGroup: 'cyber',    setup: 'laptop_dock',  screenRole: 'cyber',   screenRole2: 'exec',    x:  6.2, z: -4.6, ry: -0.28, w: 2.65, d: 1.30, finish: 'espresso', style: 'pod_glass',        prop: 'mug' },
+    // ===== LANTAI 2 - RUANG SUPERVISOR KHUSUS (Center-East: PC 19, faces south doorway!) =====
+    { floor: 2, divGroup: 'rnd',      setup: 'laptop_dock',  frontStand: true, screenRole: 'exec',    screenRole2: 'support', x: 14.5, z: -5.4, ry: Math.PI + 0.14, w: 2.65, d: 1.30, finish: 'walnut',   style: 'classic_drawer',   prop: 'folders' },
+    // ===== LANTAI 2 - RUANG MANAGER KHUSUS (Far-East Suite: PC 20, faces west doorway & lounge!) =====
+    { floor: 2, divGroup: 'rnd',      setup: 'laptop_dock',  frontStand: true, screenRole: 'exec',    screenRole2: 'finance', x: 21.3, z: -5.5, ry: Math.PI + 0.34, w: 2.90, d: 1.38, finish: 'espresso', style: 'l_exec',           prop: 'lamp' }
   ];
 
   const desks = [];
-  const deskClickTargets = [];
 
   OFFICE_LAYOUT.forEach((cfg, i) => {
+    const fl = cfg.floor || 1;
+    const floorGrp = fl === 2 ? floor2Group : floor1Group;
     const workerMeta = Characters.OFFICE_WORKERS[i];
     const g = new THREE.Group();
     g.position.set(cfg.x, 0, cfg.z);
@@ -536,13 +1464,21 @@
     top.receiveShadow = true;
 
     if (cfg.style === 'l_exec') {
-      // Grand Executive L-Desk with Return Wing, Modesty Panel & Drawer Pedestal
+      // Grand Executive L-Desk with Return Wing, Brass Inlay Modesty Panel, Drawer Pedestal, Nameplate & Pen Cup!
       const wing = box(g, 1.05, 0.11, 1.50, topMat, -cfg.w * 0.5 - 0.36, 0.88, 0.42);
       wing.receiveShadow = true;
       box(g, 0.10, 0.86, 1.32, M.darkMetal, -cfg.w * 0.5 - 0.80, 0.43, 0.42);
       box(g, cfg.w - 0.2, 0.56, 0.06, topMat, 0, 0.52, -cfg.d * 0.45);
+      box(g, cfg.w - 0.24, 0.04, 0.075, M.gold, 0, 0.78, -cfg.d * 0.45); // Brushed brass trim bar
       box(g, 0.56, 0.84, cfg.d - 0.16, M.pvcDark, cfg.w * 0.36, 0.42, 0);
-      addCollider(cfg.x - 1.55, cfg.z + 0.35, 0.62, 0.82, cfg.ry);
+      [0.22, 0.46, 0.68].forEach(dy => box(g, 0.20, 0.025, 0.04, M.gold, cfg.w * 0.36, dy, cfg.d * 0.43));
+      // Executive brass nameplate + pen holder cup + ring binder stack on L-wing
+      box(g, 0.38, 0.09, 0.06, M.gold, 0.45, 0.975, -cfg.d * 0.38);
+      cyl(g, 0.048, 0.12, pbr('#1c1917', 0.15, 0.45), -cfg.w * 0.5 - 0.18, 0.99, 0.72);
+      box(g, 0.34, 0.06, 0.42, pbr('#065f46', 0.08, 0.65), -cfg.w * 0.5 - 0.38, 0.96, 0.84);
+      box(g, 0.32, 0.05, 0.40, pbr('#991b1b', 0.08, 0.65), -cfg.w * 0.5 - 0.36, 1.015, 0.82).rotation.y = 0.14;
+      const wingOff = new THREE.Vector3(-cfg.w * 0.5 - 0.36, 0, 0.42).applyAxisAngle(new THREE.Vector3(0, 1, 0), cfg.ry);
+      addCollider(cfg.x + wingOff.x, cfg.z + wingOff.z, 0.62, 0.82, cfg.ry, fl);
     } else if (cfg.style === 'u_ops') {
       // Wrap-Around U-Corner Tech/Ops Station with Two Side Wings
       box(g, 0.65, 0.10, 1.15, topMat, -cfg.w * 0.5 + 0.18, 0.88, 0.55);
@@ -588,39 +1524,102 @@
       }
     }
 
-    // ATX Mid-Tower PC
-    const towerX = cfg.w * 0.34;
-    box(g, 0.36, 0.76, 0.68, M.pvcBlack, towerX, 1.32, -0.10);
-    const towerLed = box(g, 0.08, 0.04, 0.03, new THREE.MeshBasicMaterial({ color: '#22c55e' }), towerX, 1.60, 0.245);
+    // Realistic Varied Computer Setup: 'desktop' | 'dual_desktop' | 'laptop_only' | 'laptop_dock'
+    const setup = cfg.setup || 'desktop';
+    const okMat = okScreenMats[cfg.screenRole] || okScreenMats.dev;
+    const okMat2 = okScreenMats[cfg.screenRole2] || okScreenMats.exec;
+    let screen = null;
+    let towerLed = null;
 
-    // Primary IPS Monitor + Optional Secondary Monitor (Dual Setup!)
-    const okMat = scrOkMats[i % scrOkMats.length];
-    box(g, 1.16, 0.74, 0.08, M.pvcBlack, -0.18, 1.48, -0.24);
-    cyl(g, 0.05, 0.26, M.darkMetal, -0.18, 1.04, -0.26);
-    box(g, 0.40, 0.03, 0.26, M.darkMetal, -0.18, 0.95, -0.24);
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.64), okMat);
-    screen.position.set(-0.18, 1.48, -0.195);
-    g.add(screen);
-
-    if (cfg.dual) {
-      const m2 = new THREE.Group();
-      m2.position.set(-0.98, 1.46, -0.06);
-      m2.rotation.y = 0.42;
-      box(m2, 0.78, 0.58, 0.07, M.pvcBlack, 0, 0, 0);
-      const s2 = new THREE.Mesh(new THREE.PlaneGeometry(0.70, 0.50), scrOkMats[(i + 1) % scrOkMats.length]);
-      s2.position.set(0, 0, 0.04);
-      m2.add(s2);
-      g.add(m2);
+    function buildLaptopOnDesk(lx, ly, lz, lry, scrMat, scale = 1.0) {
+      const lg = new THREE.Group();
+      lg.position.set(lx, ly, lz);
+      lg.rotation.y = lry;
+      lg.scale.setScalar(scale);
+      const bodyMat = pbr('#94a3b8', 0.65, 0.30);
+      // Slim aluminum base + chiclet keyboard deck + trackpad
+      box(lg, 0.56, 0.024, 0.38, bodyMat, 0, 0.012, 0);
+      box(lg, 0.48, 0.008, 0.18, kbTopMat, 0, 0.026, -0.04);
+      box(lg, 0.16, 0.006, 0.10, pbr('#64748b', 0.45, 0.35), 0, 0.025, 0.11);
+      // Status power LED on side rim
+      const led = box(lg, 0.045, 0.016, 0.018, new THREE.MeshBasicMaterial({ color: '#22c55e' }), 0.23, 0.016, 0.188);
+      // Angled thin-bezel aluminum lid + glowing LCD display
+      const lid = new THREE.Group();
+      lid.position.set(0, 0.024, -0.185);
+      lid.rotation.x = -0.24;
+      box(lid, 0.56, 0.37, 0.018, bodyMat, 0, 0.185, 0);
+      box(lid, 0.53, 0.34, 0.012, M.pvcBlack, 0, 0.185, 0.006);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.31), scrMat);
+      scr.position.set(0, 0.185, 0.014);
+      lid.add(scr);
+      lg.add(lid);
+      g.add(lg);
+      return { screen: scr, led };
     }
 
-    // Extended Desk Pad + Realistic Keyboard + Mouse
-    box(g, 1.46, 0.010, 0.48, pbr('#141e2e', 0.06, 0.85), -0.08, 0.942, 0.22);
-    box(g, 0.80, 0.036, 0.28, kbTopMat, -0.20, 0.958, 0.24);
-    box(g, 0.26, 0.012, 0.24, pbr('#0f766e', 0.05, 0.8), 0.36, 0.948, 0.24);
-    const mouse = new THREE.Mesh(GEO.sph, M.pvcDark);
-    mouse.scale.set(0.058, 0.038, 0.09);
-    mouse.position.set(0.36, 0.966, 0.24);
-    g.add(mouse);
+    // Extended Desk Pad
+    box(g, 1.46, 0.010, 0.48, pbr('#141e2e', 0.06, 0.85), -0.08, 0.942, 0.27);
+
+    if (setup === 'laptop_only') {
+      // Sleek Standalone Laptop on Ergonomic Riser Stand + Wireless Mouse (NO PC Tower!)
+      box(g, 0.42, 0.05, 0.30, M.darkMetal, -0.16, 0.96, 0.16);
+      const lap = buildLaptopOnDesk(-0.16, 0.985, 0.19, 0.0, okMat, 1.18);
+      screen = lap.screen;
+      towerLed = lap.led;
+      box(g, 0.26, 0.012, 0.24, pbr('#0f766e', 0.05, 0.8), 0.34, 0.948, 0.28);
+      const mouse = new THREE.Mesh(GEO.sph, M.pvcDark);
+      mouse.scale.set(0.058, 0.038, 0.09);
+      mouse.position.set(0.34, 0.966, 0.28);
+      g.add(mouse);
+    } else if (setup === 'laptop_dock') {
+      // Modern Docked Laptop on Side + Wide External IPS Monitor + Wireless Keyboard/Mouse (NO PC Tower!)
+      box(g, 1.24, 0.74, 0.07, M.pvcBlack, -0.06, 1.48, -0.24);
+      cyl(g, 0.05, 0.26, M.darkMetal, -0.06, 1.04, -0.26);
+      box(g, 0.40, 0.03, 0.26, M.darkMetal, -0.06, 0.95, -0.24);
+      screen = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 0.64), okMat);
+      screen.position.set(-0.06, 1.48, -0.20);
+      g.add(screen);
+      // Open docked laptop angled neatly on the right side of the desk
+      const lap = buildLaptopOnDesk(cfg.w * 0.30, 0.945, 0.04, -0.45, okMat2, 0.98);
+      towerLed = lap.led;
+      // Wireless keyboard & mouse positioned right under employee's typing hands
+      box(g, 0.78, 0.032, 0.26, kbTopMat, -0.14, 0.956, 0.31);
+      box(g, 0.24, 0.012, 0.22, pbr('#0f766e', 0.05, 0.8), 0.34, 0.948, 0.31);
+      const mouse = new THREE.Mesh(GEO.sph, M.pvcDark);
+      mouse.scale.set(0.056, 0.036, 0.088);
+      mouse.position.set(0.34, 0.965, 0.31);
+      g.add(mouse);
+    } else {
+      // Desktop / Dual-Desktop Setup with ATX Mid-Tower PC
+      const towerX = cfg.w * 0.34;
+      box(g, 0.36, 0.76, 0.68, M.pvcBlack, towerX, 1.32, -0.10);
+      towerLed = box(g, 0.08, 0.04, 0.03, new THREE.MeshBasicMaterial({ color: '#22c55e' }), towerX, 1.60, 0.245);
+
+      box(g, 1.16, 0.74, 0.08, M.pvcBlack, -0.18, 1.48, -0.24);
+      cyl(g, 0.05, 0.26, M.darkMetal, -0.18, 1.04, -0.26);
+      box(g, 0.40, 0.03, 0.26, M.darkMetal, -0.18, 0.95, -0.24);
+      screen = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.64), okMat);
+      screen.position.set(-0.18, 1.48, -0.195);
+      g.add(screen);
+
+      if (setup === 'dual_desktop') {
+        const m2 = new THREE.Group();
+        m2.position.set(-0.98, 1.46, -0.06);
+        m2.rotation.y = 0.42;
+        box(m2, 0.78, 0.58, 0.07, M.pvcBlack, 0, 0, 0);
+        const s2 = new THREE.Mesh(new THREE.PlaneGeometry(0.70, 0.50), okMat2);
+        s2.position.set(0, 0, 0.04);
+        m2.add(s2);
+        g.add(m2);
+      }
+
+      box(g, 0.80, 0.036, 0.28, kbTopMat, -0.18, 0.958, 0.31);
+      box(g, 0.26, 0.012, 0.24, pbr('#0f766e', 0.05, 0.8), 0.34, 0.948, 0.31);
+      const mouse = new THREE.Mesh(GEO.sph, M.pvcDark);
+      mouse.scale.set(0.058, 0.038, 0.09);
+      mouse.position.set(0.34, 0.966, 0.31);
+      g.add(mouse);
+    }
 
     // Unique Desk Props per Workstation!
     if (cfg.prop === 'mug' || cfg.prop === 'lamp') {
@@ -639,10 +1638,25 @@
       box(g, 0.34, 0.05, 0.44, pbr('#eab308', 0.1, 0.7), -0.84, 1.01, 0.14).rotation.y = 0.12;
     }
     if (cfg.prop === 'plant') {
-      cyl(g, 0.11, 0.16, pbr('#d6cfc2', 0.08, 0.68), -0.88, 1.01, -0.18);
-      const suc = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 0), pbr('#15803d', 0.05, 0.7));
-      suc.position.set(-0.88, 1.15, -0.18);
-      g.add(suc);
+      // Detailed mini succulent desk planter (open-top ceramic cup + rosette leaves, zero Z-fighting!)
+      const mp = new THREE.Group();
+      mp.position.set(-0.88, 0.94, -0.18);
+      const mpWall = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.08, 0.14, 14, 1, true), pbr('#d6cfc2', 0.08, 0.65));
+      mpWall.position.y = 0.07;
+      mp.add(mpWall);
+      const mpSoil = new THREE.Mesh(new THREE.CircleGeometry(0.092, 14), PLANT_MATS.soil);
+      mpSoil.rotation.x = -Math.PI / 2;
+      mpSoil.position.y = 0.125;
+      mp.add(mpSoil);
+      for (let k = 0; k < 6; k++) {
+        const la = (k / 6) * Math.PI * 2;
+        const sl = new THREE.Mesh(PLANT_GEO.palmBlade, k % 2 ? PLANT_MATS.emeraldLite : PLANT_MATS.emeraldMid);
+        sl.position.set(0, 0.125, 0);
+        sl.rotation.set(0.55 + (k % 2) * 0.22, la, 0);
+        sl.scale.set(0.45, 0.36, 1);
+        mp.add(sl);
+      }
+      g.add(mp);
       box(g, 0.38, 0.02, 0.28, M.pvcBlack, -0.84, 0.948, 0.24);
     }
     if (cfg.prop === 'printer') {
@@ -652,21 +1666,31 @@
       box(g, 0.32, 0.02, 0.22, M.pvcBlack, -0.84, 0.948, 0.26);
       box(g, 0.26, 0.022, 0.17, new THREE.MeshBasicMaterial({ color: '#0ea5e9' }), -0.84, 0.951, 0.26);
     }
+    if (cfg.prop === 'studio_audio') {
+      // Studio reference monitor speakers & audio interface mixer for Multimedia desk!
+      [-1.18, 0.56].forEach(sx => {
+        box(g, 0.20, 0.30, 0.22, M.pvcBlack, sx, 1.09, -0.24);
+        cyl(g, 0.055, 0.02, pbr('#eab308', 0.2, 0.4), sx, 1.04, -0.125).rotation.x = Math.PI / 2;
+        cyl(g, 0.032, 0.02, M.nickel, sx, 1.15, -0.125).rotation.x = Math.PI / 2;
+      });
+      box(g, 0.26, 0.055, 0.18, pbr('#1e293b', 0.35, 0.4), -0.82, 0.965, 0.26);
+      box(g, 0.06, 0.02, 0.02, new THREE.MeshBasicMaterial({ color: '#22c55e' }), -0.76, 0.995, 0.32);
+    }
 
-    // Ergonomic Office Swivel Chair (with Armrests & Casters) + Seated Unique Office Worker
+    // Ergonomic Office Swivel Chair (tucked closer & ergonomic seat height so forearms rest cleanly over keyboard!)
     const chairColor = ['#1e293b', '#273549', '#312e81', '#14532d', '#3f3f46'][i % 5];
     const chairPivot = new THREE.Group();
-    chairPivot.position.set(-0.14, 0, 0.96);
+    chairPivot.position.set(-0.14, 0, 0.82);
     g.add(chairPivot);
 
-    box(chairPivot, 0.64, 0.09, 0.60, pbr(chairColor, 0.1, 0.7), 0, 0.56, 0);
-    box(chairPivot, 0.60, 0.66, 0.08, pbr(chairColor, 0.1, 0.75), 0, 0.93, 0.28);
+    box(chairPivot, 0.64, 0.09, 0.60, pbr(chairColor, 0.1, 0.7), 0, 0.62, 0);
+    box(chairPivot, 0.60, 0.66, 0.08, pbr(chairColor, 0.1, 0.75), 0, 0.99, 0.28);
     // Ergonomic armrests
     [-0.34, 0.34].forEach(ax => {
-      box(chairPivot, 0.05, 0.22, 0.05, M.pvcDark, ax, 0.67, 0.04);
-      box(chairPivot, 0.07, 0.04, 0.34, M.pvcBlack, ax, 0.79, 0.04);
+      box(chairPivot, 0.05, 0.22, 0.05, M.pvcDark, ax, 0.73, 0.04);
+      box(chairPivot, 0.07, 0.04, 0.34, M.pvcBlack, ax, 0.85, 0.04);
     });
-    cyl(chairPivot, 0.045, 0.48, M.nickel, 0, 0.30, 0);
+    cyl(chairPivot, 0.045, 0.54, M.nickel, 0, 0.33, 0);
     box(chairPivot, 0.62, 0.04, 0.08, M.pvcBlack, 0, 0.06, 0);
     box(chairPivot, 0.08, 0.04, 0.62, M.pvcBlack, 0, 0.06, 0);
 
@@ -674,9 +1698,9 @@
     worker.position.set(0, 0, -0.02);
     chairPivot.add(worker);
 
-    // Solid OBB Collider covering Desk + Seated Chair/Employee so player NEVER walks through them!
+    // Solid OBB Collider covering Desk + Seated Chair/Employee on its specific floor!
     const localCenterOffset = new THREE.Vector3(0, 0, 0.34).applyAxisAngle(new THREE.Vector3(0, 1, 0), cfg.ry);
-    addCollider(cfg.x + localCenterOffset.x, cfg.z + localCenterOffset.z, cfg.w * 0.52, cfg.d * 0.52 + 0.52, cfg.ry);
+    addCollider(cfg.x + localCenterOffset.x, cfg.z + localCenterOffset.z, cfg.w * 0.52, cfg.d * 0.52 + 0.52, cfg.ry, fl);
 
     // Red Fault Diamond Beacon + Employee & PC Name Tag
     const mark = new THREE.Mesh(
@@ -686,7 +1710,7 @@
     mark.position.set(-0.14, 2.82, 0.10);
     g.add(mark);
 
-    const numTag = Hardware.makeLabelSprite(`PC ${i + 1} | ${workerMeta.name}`, '#0f172a', '#475569');
+    const numTag = Hardware.makeLabelSprite(`PC ${i + 1} | ${workerMeta.name}`, '#0f172a', fl === 2 ? '#38bdf8' : '#475569');
     numTag.scale.set(1.50, 0.25, 1);
     numTag.position.set(-0.14, 2.30, 0.10);
     g.add(numTag);
@@ -696,17 +1720,21 @@
     hitBox.position.set(0, 1.2, 0.35);
     hitBox.userData.deskIdx = i;
     g.add(hitBox);
-    deskClickTargets.push(hitBox);
+    floorDeskHits[fl].push(hitBox);
 
-    // World-space approach spot cleanly outside the desk/chair collider
-    const localStand = new THREE.Vector3(0, 0, cfg.d * 0.5 + 1.38);
+    // World-space approach spot cleanly outside the desk/chair collider (front of desk for Manager/Supervisor!)
+    const localStand = cfg.frontStand
+      ? new THREE.Vector3(0, 0, -(cfg.d * 0.5 + 1.18))
+      : new THREE.Vector3(0, 0, cfg.d * 0.5 + 1.38);
     localStand.applyAxisAngle(new THREE.Vector3(0, 1, 0), cfg.ry);
     const standPos = new THREE.Vector3(cfg.x + localStand.x, 0, cfg.z + localStand.z);
-    resolveOfficeCollision(standPos, 0.52);
+    resolveOfficeCollision(standPos, 0.52, fl);
 
-    officeScene.add(g);
+    floorGrp.add(g);
     desks.push({
       idx: i,
+      floor: fl,
+      divGroup: cfg.divGroup || 'it',
       x: cfg.x,
       z: cfg.z,
       ry: cfg.ry,
@@ -820,13 +1848,13 @@
   const cablesGroup = new THREE.Group();
   benchRig.add(stationGroup, partsGroup, cablesGroup);
 
-  // 1st-Person Technician Hands
+  // 1st-Person Technician Hands (anchored naturally to off-screen left & right shoulders!)
   const fpHands = [-1, 1].map(side => {
     const h = new THREE.Group();
-    const home = new THREE.Vector3(side * 1.18, 0.85, 3.65);
+    const home = new THREE.Vector3(side * 1.48, 0.68, 3.25);
     h.userData.home = home;
+    h.userData.shoulder = new THREE.Vector3(side * 2.35, 1.55, 5.45);
     h.position.copy(home);
-    h.rotation.y = side * 0.22;
     h.visible = false;
     benchScene.add(h);
     return h;
@@ -848,7 +1876,7 @@
     }
     officeDust.points.visible = true;
     benchDust.points.visible = true;
-    $('lbl-gfx').textContent = highQuality ? 'Grafis: Tinggi' : 'Grafis: Ringan';
+    $('lbl-gfx').textContent = highQuality ? 'Tinggi' : 'Ringan';
   }
 
   /* =========================================================================
@@ -943,7 +1971,7 @@
       benchFX.emitSparks(pos, 20, 'snap');
     }
     part.tag.visible = false;
-    part.hit.userData.sub = `Terpasang di ${sock.label} (seret keluar untuk mencabut)`;
+    part.hit.userData.sub = 'Seret keluar untuk cabut';
     if (part.isCable) updateFlexibleCable(part);
   }
 
@@ -960,7 +1988,7 @@
     part.group.position.copy(part.homePos);
     restPoseForPart(part);
     part.tag.visible = true;
-    part.hit.userData.sub = 'Seret ke port yang sesuai atau klik untuk memilih';
+    part.hit.userData.sub = 'Seret ke port';
     if (part.isCable) updateFlexibleCable(part);
     if (!silent) SFX.unplug();
   }
@@ -1047,7 +2075,7 @@
         interactType: 'part',
         part: partObj,
         label: pCfg.label,
-        sub: 'Seret ke port yang sesuai atau klik untuk memilih'
+        sub: 'Seret ke port'
       };
 
       partsGroup.add(g);
@@ -1101,8 +2129,44 @@
     sendPresence({ char: idx });
   }
 
+  let stairCooldownUntil = 0;
+
+  function switchFloor(targetFloor, viaStairs = false) {
+    const fl = targetFloor === 2 ? 2 : 1;
+    if (activeFloor === fl && !viaStairs) return;
+    activeFloor = fl;
+    floor1Group.visible = (fl === 1);
+    floor2Group.visible = (fl === 2);
+    player.target = null;
+    player.lastNear = -1;
+    if (viaStairs) {
+      // Arrive cleanly right outside the staircase entrance on the target floor!
+      techGroup.position.set(STAIR.cx, 0, 5.85);
+      player.yaw = Math.PI;
+      stairCooldownUntil = performance.now() + 900;
+    } else {
+      techGroup.position.y = 0;
+    }
+    resolveOfficeCollision(techGroup.position, 0.48, activeFloor);
+    updateCameraMode();
+    updateHUD();
+    if (mode === 'office') {
+      SFX.ok();
+      showToast(fl === 2 ? 'Lantai 2: Dev, UI/UX, Cyber, SPV & Manager' : 'Lantai 1: IT & Kreatif', 'ok');
+    }
+  }
+
   function updateHUD() {
     const brokenCount = pcs.filter(Boolean).length;
+    let bOther = 0;
+    pcs.forEach((c, idx) => {
+      if (c && desks[idx] && desks[idx].floor !== activeFloor) bOther++;
+    });
+    const stFl = $('st-floor');
+    if (stFl) {
+      stFl.textContent = bOther > 0 ? `${activeFloor} (+${bOther} Lt.${activeFloor === 1 ? 2 : 1})` : String(activeFloor);
+      stFl.className = 'stat-val ' + (bOther > 0 ? 'warn' : '');
+    }
     $('st-level').textContent = level;
     $('st-left').textContent = mode === 'menu' ? '-' : brokenCount;
     $('st-left').className = 'stat-val ' + (brokenCount > 0 ? 'warn' : 'ok');
@@ -1110,7 +2174,7 @@
     $('st-time').className = 'stat-val ' + (timeLeft <= 20 && timeLeft > 0 ? 'bad' : timeLeft <= 45 && timeLeft > 0 ? 'warn' : '');
     $('st-score').textContent = score;
     $('st-best').textContent = best;
-    $('lbl-cam').textContent = fpView ? 'Orang Pertama' : (room ? 'Orang Ketiga' : 'Kamera Atas');
+    $('lbl-cam').textContent = fpView ? 'FPS' : 'Atas';
   }
 
   function saveBest() {
@@ -1150,10 +2214,10 @@
   }
 
   function updateCameraMode() {
-    const chase = !fpView && !!room;
-    officeCam.fov = fpView ? 68 : chase ? 58 : 45;
+    officeCam.fov = fpView ? 68 : 45;
     officeCam.updateProjectionMatrix();
-    sideWalls.forEach(w => (w.visible = fpView || chase));
+    floorSideWalls[1].forEach(w => (w.visible = fpView));
+    floorSideWalls[2].forEach(w => (w.visible = fpView));
 
     benchCam.fov = fpView ? 58 : 43;
     benchCam.updateProjectionMatrix();
@@ -1183,40 +2247,37 @@
     const layer = $('card-layer');
     layer.className = 'main-menu';
     layer.innerHTML = `
-      <section class="menu-shell" role="dialog" aria-label="Menu Utama Server Down 3D">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
-          <span class="tag tier-0">Three.js WebGL</span>
-          <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--muted)">10 Level | 30 Kasus IT</span>
-        </div>
-        <h1 class="menu-brand">SERVER DOWN! <span>3D</span></h1>
-        <p class="menu-tagline">Tangani tiket gangguan jaringan, pasang komponen keras ke port 3D, dan pulihkan seluruh PC kantor.</p>
+      <section class="menu-shell" role="dialog" aria-label="Menu Utama">
+        <h1 class="menu-brand" style="margin-bottom:12px">SERVER DOWN! <span>3D</span></h1>
 
         <div class="menu-meta">
           <div>
-            <div>Teknisi Aktif</div>
+            <div>Teknisi</div>
             <strong>${charObj.name}</strong>
           </div>
           <div style="text-align:right">
-            <div>Rekor Tertinggi</div>
+            <div>Rekor</div>
             <strong style="color:var(--warn)">${best}</strong>
           </div>
         </div>
 
-        <nav class="menu-nav" aria-label="Navigasi menu utama">
+        <nav class="menu-nav" aria-label="Menu utama">
           <button class="primary" id="mm-play">
-            <span>Mulai Bermain (Level ${level})</span>
-            <span style="font-family:var(--font-mono);font-size:12px">PLAY</span>
+            <span>${room ? `Mulai Bareng (Level ${level})` : `Main (Level ${level})`}</span>
+          </button>
+          <button id="mm-coop">
+            <span>Main Bareng (Co-Op)</span>
+            <span style="color:${room ? 'var(--ok)' : 'var(--muted)'};font-family:var(--font-mono);font-size:12px">${room ? room.code : 'Room'}</span>
           </button>
           <button id="mm-levels">
-            <span>Pilih Karakter & Level</span>
+            <span>Karakter & Level</span>
             <span style="color:var(--muted);font-size:12px">1-10</span>
           </button>
           <button id="mm-guide">
-            <span>Panduan & Kontrol</span>
-            <span style="color:var(--muted);font-size:12px">Info</span>
+            <span>Kontrol</span>
           </button>
           <button id="mm-settings">
-            <span>Pengaturan Grafis & Suara</span>
+            <span>Pengaturan</span>
             <span style="color:var(--muted);font-size:12px">${highQuality ? 'Tinggi' : 'Ringan'}</span>
           </button>
         </nav>
@@ -1231,11 +2292,154 @@
       if (room) newRound(level);
       else startLevel();
     };
+    $('mm-coop').onclick = () => { SFX.click(); showCoopCard(); };
     $('mm-levels').onclick = () => { SFX.click(); showMenuCard(); };
     $('mm-guide').onclick = () => { SFX.click(); showGuideCard(); };
     $('mm-settings').onclick = () => { SFX.click(); showSettingsCard(); };
     $('mm-play').focus();
     renderMultiplayerPanel();
+  }
+
+  let mpNick = 'Teknisi';
+  try { mpNick = localStorage.getItem('sd-nick') || 'Teknisi'; } catch (e) {}
+
+  function showCoopCard() {
+    mode = 'menu';
+    menuView = 'coop';
+    setHudVisible(false);
+    const layer = $('card-layer');
+    layer.className = 'center';
+
+    if (room) {
+      const members = room.peers().filter(q => q.kind !== 'agent');
+      layer.innerHTML = `
+        <section class="card card-menu" role="dialog" aria-label="Room Main Bareng">
+          <div class="card-header">
+            <h2 class="card-title">Room: <span style="color:var(--accent);font-family:var(--font-mono)">${room.code}</span></h2>
+            <button class="ghost" id="btn-coop-back" style="min-height:36px;padding:4px 12px;font-size:12.5px">Kembali</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div style="font-weight:700">${room.mode}</div>
+              <div style="font-size:12px;color:var(--muted)">${room.status}</div>
+            </div>
+            <button id="btn-copy-code">Salin Kode</button>
+          </div>
+
+          <div class="section-label">Tim Online (${members.length})</div>
+          <div class="ticket-box" style="margin-bottom:12px">
+            ${members.map(q => `
+              <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:13.5px">
+                <span><strong>${peerName(q.presence)}</strong>${q.sameTab ? ' (Anda)' : ''}</span>
+                <span style="font-family:var(--font-mono);color:var(--muted)">Lt.${q.presence.floor || 1} | Skor ${clampNum(q.presence.score, 0, 1e7)}</span>
+              </div>
+            `).join('')}
+          </div>
+
+          <div style="display:flex;gap:8px;justify-content:space-between">
+            <button class="danger" id="btn-coop-leave">Keluar Room</button>
+            <button class="primary" id="btn-coop-start">Mulai Bareng (Level ${level})</button>
+          </div>
+        </section>
+      `;
+
+      $('btn-coop-back').onclick = () => { SFX.click(); showMainMenu(); };
+      $('btn-copy-code').onclick = () => {
+        SFX.click();
+        navigator.clipboard?.writeText(room.code).catch(() => {});
+        showToast('Kode ' + room.code + ' disalin!', 'ok');
+      };
+      $('btn-coop-start').onclick = () => {
+        SFX.click();
+        score = 0;
+        newRound(level);
+      };
+      $('btn-coop-leave').onclick = () => {
+        SFX.click();
+        if (offPeers) offPeers();
+        room.leave().catch(() => {});
+        room = null; round = null; offPeers = null;
+        updateGhostPeers(performance.now());
+        showCoopCard();
+      };
+      return;
+    }
+
+    layer.innerHTML = `
+      <section class="card card-menu" role="dialog" aria-label="Main Bareng Co-Op">
+        <div class="card-header">
+          <h2 class="card-title">Main Bareng (Co-Op)</h2>
+          <button class="ghost" id="btn-coop-back" style="min-height:36px;padding:4px 12px;font-size:12.5px">Kembali</button>
+        </div>
+
+        <div class="section-label" style="margin-top:4px">Nama Teknisi</div>
+        <div class="mp-row" style="margin-bottom:12px">
+          <input id="coop-nick" maxlength="12" value="${mpNick}" placeholder="Nama Anda">
+        </div>
+
+        <div class="setting-row">
+          <div style="font-weight:700">Buat Room Baru</div>
+          <button class="primary" id="btn-coop-create">Buat Room</button>
+        </div>
+
+        <div class="section-label">Gabung Room Teman</div>
+        <div class="mp-row">
+          <input id="coop-code" maxlength="10" placeholder="Kode Room (mis. K4M9)" style="text-transform:uppercase;font-family:var(--font-mono)">
+          <button id="btn-coop-join">Gabung</button>
+        </div>
+      </section>
+    `;
+
+    $('btn-coop-back').onclick = () => { SFX.click(); showMainMenu(); };
+
+    const readNick = () => {
+      mpNick = ($('coop-nick').value || '').trim().slice(0, 12) || 'Teknisi';
+      try { localStorage.setItem('sd-nick', mpNick); } catch (e) {}
+      return mpNick;
+    };
+
+    const bindJoinedRoom = (rObj, nick) => {
+      room = rObj;
+      clearInterval(timerId);
+      round = null;
+      sendPresence({ name: nick, char: chosenChar, score: 0, floor: activeFloor, round: null, fixed: null, rid: null });
+      offPeers = room.onPeers(syncPeers);
+      showToast('Room ' + room.code + ' aktif!', 'ok');
+      showCoopCard();
+    };
+
+    $('btn-coop-create').onclick = async () => {
+      const btn = $('btn-coop-create');
+      const nick = readNick();
+      btn.disabled = true;
+      btn.textContent = 'Membuat...';
+      try {
+        const rObj = await window.SD.Multiplayer.createRoom();
+        bindJoinedRoom(rObj, nick);
+      } catch (err) {
+        showToast(err.message || 'Gagal membuat room', 'bad');
+        btn.disabled = false;
+        btn.textContent = 'Buat Room';
+      }
+    };
+
+    $('btn-coop-join').onclick = async () => {
+      const btn = $('btn-coop-join');
+      const nick = readNick();
+      const code = ($('coop-code').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!code) { showToast('Isi kode room dulu', 'warn'); return; }
+      btn.disabled = true;
+      btn.textContent = 'Gabung...';
+      try {
+        const rObj = await window.SD.Multiplayer.joinRoom(code);
+        bindJoinedRoom(rObj, nick);
+      } catch (err) {
+        showToast(err.message || 'Gagal gabung room', 'bad');
+        btn.disabled = false;
+        btn.textContent = 'Gabung';
+      }
+    };
   }
 
   function showMenuCard() {
@@ -1253,16 +2457,13 @@
     const layer = $('card-layer');
     layer.className = 'center';
     layer.innerHTML = `
-      <section class="card card-menu" role="dialog" aria-label="Pilih Karakter dan Level">
+      <section class="card card-menu" role="dialog" aria-label="Karakter dan Level">
         <div class="card-header">
-          <div>
-            <h2 class="card-title">Pilih Karakter & Level</h2>
-            <p class="card-subtitle">Tentukan teknisi pilihan Anda dan tingkat kesulitan kasus IT.</p>
-          </div>
-          <button class="ghost" id="btn-back-mm" style="min-height:36px;padding:4px 12px;font-size:12.5px">Kembali (Esc)</button>
+          <h2 class="card-title">Karakter & Level</h2>
+          <button class="ghost" id="btn-back-mm" style="min-height:36px;padding:4px 12px;font-size:12.5px">Kembali</button>
         </div>
 
-        <div class="section-label" style="margin-top:6px">Karakter Teknisi</div>
+        <div class="section-label" style="margin-top:6px">Teknisi</div>
         <div class="char-grid">
           ${Characters.LIST.map((c, i) => `
             <button class="char-btn" data-char="${i}" aria-pressed="${i === chosenChar}">
@@ -1272,7 +2473,7 @@
           `).join('')}
         </div>
 
-        <div class="section-label">Level Permainan</div>
+        <div class="section-label">Level</div>
         <div class="level-grid">
           ${[1,2,3,4,5,6,7,8,9,10].map(n => `
             <button class="lvl-btn" data-lvl="${n}">
@@ -1312,19 +2513,16 @@
     const layer = $('card-layer');
     layer.className = 'center';
     layer.innerHTML = `
-      <section class="card card-menu" role="dialog" aria-label="Panduan dan Kontrol">
+      <section class="card card-menu" role="dialog" aria-label="Kontrol">
         <div class="card-header">
-          <div>
-            <h2 class="card-title">Panduan & Kontrol</h2>
-            <p class="card-subtitle">Alur kerja teknisi IT di ruang kantor dan meja perbaikan 3D</p>
-          </div>
-          <button class="ghost" id="btn-guide-back" style="min-height:36px;padding:4px 12px;font-size:12.5px">Kembali (Esc)</button>
+          <h2 class="card-title">Kontrol</h2>
+          <button class="ghost" id="btn-guide-back" style="min-height:36px;padding:4px 12px;font-size:12.5px">Kembali</button>
         </div>
         <ul class="guide-list">
-          <li><strong>1. Datangi Karyawan di Kantor 3D</strong>Gunakan <span class="kbd">WASD</span> / <span class="kbd">Panah</span> atau klik langsung PC bertanda merah yang karyawannya melambai.</li>
-          <li><strong>2. Diagnosis Tiket Percakapan</strong>Baca keluhan karyawan, temuan lapangan, dan artikel referensi teknis, lalu pilih tindakan yang tepat (atau tekan <span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span>).</li>
-          <li><strong>3. Pasang & Cabut Komponen di Meja Servis 3D</strong>Seret kabel/RAM/SSD dari alas ESD langsung ke port yang cocok (atau klik komponen lalu klik port). Untuk mencabut kabel, tarik keluar dari port.</li>
-          <li><strong>4. Pintasan Cepat Keyboard</strong><span class="kbd">V</span> Ubah Kamera | <span class="kbd">Q</span>/<span class="kbd">E</span> Putar Meja Servis | <span class="kbd">F</span> Layar Penuh | <span class="kbd">Esc</span> Tutup Kartu</li>
+          <li><strong>Gerak & Pilih PC</strong><span class="kbd">WASD</span> / <span class="kbd">Panah</span> atau klik PC merah</li>
+          <li><strong>Pindah Lantai</strong>Jalan naik / turun lewat Tangga 3D</li>
+          <li><strong>Meja Perbaikan</strong>Seret komponen ke port, <span class="kbd">Q</span>/<span class="kbd">E</span> putar</li>
+          <li><strong>Lainnya</strong><span class="kbd">1-3</span> Jawab | <span class="kbd">V</span> Kamera | <span class="kbd">F</span> Full | <span class="kbd">Esc</span> Tutup</li>
         </ul>
       </section>
     `;
@@ -1339,45 +2537,30 @@
     const layer = $('card-layer');
     layer.className = 'center';
     layer.innerHTML = `
-      <section class="card card-menu" role="dialog" aria-label="Pengaturan Game">
+      <section class="card card-menu" role="dialog" aria-label="Pengaturan">
         <div class="card-header">
-          <div>
-            <h2 class="card-title">Pengaturan</h2>
-            <p class="card-subtitle">Sesuaikan performa WebGL dan preferensi audio perangkat Anda</p>
-          </div>
-          <button class="ghost" id="btn-set-back" style="min-height:36px;padding:4px 12px;font-size:12.5px">Kembali (Esc)</button>
+          <h2 class="card-title">Pengaturan</h2>
+          <button class="ghost" id="btn-set-back" style="min-height:36px;padding:4px 12px;font-size:12.5px">Kembali</button>
         </div>
 
         <div class="setting-row">
-          <div>
-            <div style="font-weight:700">Kualitas Grafis WebGL</div>
-            <div style="font-size:12px;color:var(--muted)">Ringan optimal untuk laptop; Tinggi untuk bayangan 2K & DPR tajam</div>
-          </div>
+          <div style="font-weight:700">Grafis</div>
           <button id="set-gfx">${highQuality ? 'Tinggi' : 'Ringan'}</button>
         </div>
 
         <div class="setting-row">
-          <div>
-            <div style="font-weight:700">Efek Suara Mekanik</div>
-            <div style="font-size:12px;color:var(--muted)">Bunyi klik konektor, kunci port, dan notifikasi</div>
-          </div>
+          <div style="font-weight:700">Suara</div>
           <button id="set-sfx">${SFX.muted ? 'Mati' : 'Aktif'}</button>
         </div>
 
         <div class="setting-row">
-          <div>
-            <div style="font-weight:700">Mode Layar Penuh</div>
-            <div style="font-size:12px;color:var(--muted)">Tampilkan simulasi 3D penuh satu layar</div>
-          </div>
+          <div style="font-weight:700">Layar Penuh</div>
           <button id="set-fs">${document.fullscreenElement ? 'Keluar' : 'Aktifkan'}</button>
         </div>
 
         <div class="setting-row" style="margin-bottom:0">
-          <div>
-            <div style="font-weight:700">Rekor Skor Tersimpan (${best})</div>
-            <div style="font-size:12px;color:var(--muted)">Hapus rekor skor lokal di browser ini</div>
-          </div>
-          <button class="danger" id="set-reset" ${best === 0 ? 'disabled' : ''}>Reset Rekor</button>
+          <div style="font-weight:700">Rekor (${best})</div>
+          <button class="danger" id="set-reset" ${best === 0 ? 'disabled' : ''}>Reset</button>
         </div>
       </section>
     `;
@@ -1407,19 +2590,28 @@
     const t = Cases.tierOf(level);
     const faults = [Math.min(level + 2, 5), Math.min(level, 6), 6][t];
     timeLeft = Math.max(faults * [65, 80, 95][t] - (level - [1, 4, 8][t]) * 8, faults * 60);
-    const picked = shuffle(Cases.DATA[t]).slice(0, faults);
-    pcs = shuffle([...picked, ...Array(9 - faults).fill(null)]);
+
+    // Distribute broken PCs across BOTH Floor 1 & Floor 2 with division-matched problems!
+    const f1Indices = shuffle(desks.filter(d => d.floor === 1).map(d => d.idx));
+    const f2Indices = shuffle(desks.filter(d => d.floor === 2).map(d => d.idx));
+    const f2Count = Math.min(f2Indices.length, Math.max(1, Math.floor(faults / 2)));
+    const f1Count = Math.min(f1Indices.length, faults - f2Count);
+    const chosenIndices = [...f1Indices.slice(0, f1Count), ...f2Indices.slice(0, f2Count)];
+    pcs = Cases.pickCasesForDesks(t, OFFICE_LAYOUT, chosenIndices, rand);
     rand = Math.random;
 
+    activeFloor = 1;
+    floor1Group.visible = true;
+    floor2Group.visible = false;
     techGroup.position.set(0, 0, 2.6);
-    resolveOfficeCollision(techGroup.position, 0.5);
+    resolveOfficeCollision(techGroup.position, 0.5, 1);
     player.yaw = Math.PI;
     player.target = null;
     player.lastNear = -1;
 
     enterOfficeMode();
     startTimer();
-    showToast(`Level ${level} (${Cases.TIER[t]}) dimulai! Tangani ${faults} PC bermasalah.`, 'ok');
+    showToast(`Level ${level}: ${f1Count} di Lt. 1, ${f2Count} di Lt. 2`, 'ok');
   }
 
   function enterOfficeMode() {
@@ -1433,8 +2625,8 @@
     updateCameraMode();
     setBottomHint(
       fpView || room
-        ? '<span><span class="kbd">W/S</span> Jalan</span> <span><span class="kbd">A/D</span> atau Geser: Tengok</span> <span>Klik PC berasap merah untuk diagnosis</span>'
-        : '<span>Klik PC bertanda merah atau jalan dengan <span class="kbd">WASD</span> / <span class="kbd">Panah</span></span> <span><span class="kbd">V</span> Kamera</span>'
+        ? '<span><span class="kbd">WASD</span> Gerak</span> <span>Jalan ke Tangga untuk pindah lantai</span> <span><span class="kbd">V</span> Kamera</span>'
+        : '<span><span class="kbd">WASD</span> Jalan</span> <span>Naik/turun lewat Tangga 3D</span> <span><span class="kbd">V</span> Kamera</span>'
     );
     renderer.domElement.focus({ preventScroll: true });
   }
@@ -1456,27 +2648,26 @@
     const layer = $('card-layer');
     layer.className = 'side-right';
     layer.innerHTML = `
-      <section class="card card-ticket" role="dialog" aria-label="Tiket Perbaikan PC ${idx + 1}">
+      <section class="card card-ticket" role="dialog" aria-label="Tiket PC ${idx + 1}">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Tiket PC ${idx + 1}: ${wMeta.name}</h2>
-            <p class="card-subtitle">Divisi ${wMeta.dept} | Analisis keluhan & temuan teknis</p>
+            <h2 class="card-title">PC ${idx + 1} · ${wMeta.name}</h2>
+            <p class="card-subtitle">${wMeta.dept}</p>
           </div>
           <span class="tag tier-${t}">${Cases.TIER[t]}</span>
         </div>
 
         <div class="ticket-box">
-          <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px">${wMeta.name} (${wMeta.dept}) berkata:</div>
           <p class="ticket-quote">"${c.keluhan}"</p>
-          <p class="ticket-finding"><strong>Temuan Lapangan:</strong> ${c.temuan}</p>
+          <p class="ticket-finding"><strong>Temuan:</strong> ${c.temuan}</p>
         </div>
 
         <details class="article-box">
-          <summary><span>Artikel Referensi Teknis</span> <span style="color:var(--accent);font-size:12px">Baca</span></summary>
+          <summary><span>Info Teknis</span></summary>
           <p>${c.artikel}</p>
         </details>
 
-        <div class="section-label" style="margin-top:10px">Pilih Langkah Diagnosis (Tombol 1-3)</div>
+        <div class="section-label" style="margin-top:10px">Tindakan (1-3)</div>
         <div class="opt-list">
           ${optOrder.map((origIdx, displayIdx) => `
             <button class="opt-btn" data-orig="${origIdx}" data-key="${displayIdx + 1}">
@@ -1487,7 +2678,7 @@
         </div>
 
         <div style="display:flex;justify-content:flex-end;margin-top:8px">
-          <button class="ghost" id="btn-ticket-back">Kembali ke Kantor (Esc)</button>
+          <button class="ghost" id="btn-ticket-back">Tutup</button>
         </div>
       </section>
     `;
@@ -1497,7 +2688,7 @@
     layer.querySelectorAll('.opt-btn').forEach(btn => {
       btn.onclick = () => {
         if (+btn.dataset.orig !== 0) {
-          applyPenalty('Diagnosis kurang tepat, tinjau kembali temuan & artikel teknis');
+          applyPenalty('Jawaban kurang tepat');
           return;
         }
         SFX.ok();
@@ -1506,20 +2697,12 @@
         layer.innerHTML = `
           <section class="card card-ticket" role="dialog" aria-label="Diagnosis Tepat">
             <div class="card-header">
-              <div>
-                <h2 class="card-title">Diagnosis Tepat (+15s)</h2>
-                <p class="card-subtitle">Buka meja kerja 3D untuk memasang komponen & menguji sistem</p>
-              </div>
-              <span class="tag tier-0"> Terverifikasi</span>
+              <h2 class="card-title">Benar! (+15s)</h2>
             </div>
             <div class="explain-box">${c.why}</div>
-            <div class="article-box" style="margin-top:8px">
-              <strong style="color:var(--ink)">Catatan Dunia Nyata:</strong>
-              <p>${c.artikel}</p>
-            </div>
-            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
-              <button class="ghost" id="btn-cancel-rep">Kembali</button>
-              <button class="primary" id="btn-start-rep">Buka Meja Perbaikan 3D</button>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+              <button class="ghost" id="btn-cancel-rep">Batal</button>
+              <button class="primary" id="btn-start-rep">Mulai Perbaikan</button>
             </div>
           </section>
         `;
@@ -1548,7 +2731,7 @@
     $('bench-tools').classList.add('show');
     updateCameraMode();
     renderTaskCard();
-    setBottomHint('<span><strong>Seret</strong> konektor/komponen ke port 3D yang cocok</span> <span>Atau <strong>klik</strong> komponen lalu klik port</span> <span><span class="kbd">Q/E</span> Putar Meja</span>');
+    setBottomHint('<span>Seret komponen ke port</span> <span><span class="kbd">Q/E</span> Putar</span>');
     maybeAutoOpenTerminal();
   }
 
@@ -1602,16 +2785,16 @@
         </ol>
 
         <details class="article-box" style="margin-top:10px;margin-bottom:0">
-          <summary><span>Info Konektor & Teknis</span> <span style="color:var(--accent);font-size:11px">Detail</span></summary>
+          <summary><span>Info Teknis</span></summary>
           <p>${c.artikel}</p>
         </details>
 
         <div class="task-actions">
           ${doneAll ? `
-            <button class="primary" id="btn-finish-ticket" style="width:100%">Selesai & Tutup Tiket</button>
+            <button class="primary" id="btn-finish-ticket" style="width:100%">Selesai</button>
           ` : `
-            <button class="ghost" id="btn-hint-3d" style="flex:1;font-size:13px">Sorot Port Target</button>
-            ${cur.type === 'cmd' ? `<button class="primary" id="btn-open-term" style="flex:1;font-size:13px">Buka Terminal</button>` : ''}
+            <button class="ghost" id="btn-hint-3d" style="flex:1;font-size:13px">Petunjuk</button>
+            ${cur.type === 'cmd' ? `<button class="primary" id="btn-open-term" style="flex:1;font-size:13px">Terminal</button>` : ''}
           `}
         </div>
       </section>
@@ -1652,7 +2835,7 @@
     showToast(msg || 'Langkah selesai!', 'ok');
     renderTaskCard();
     const next = currentStep();
-    if (!next) showToast('Seluruh komponen & pengujian selesai! Tutup tiket.', 'ok');
+    if (!next) showToast('Semua langkah selesai!', 'ok');
     else maybeAutoOpenTerminal();
   }
 
@@ -1670,14 +2853,14 @@
   function openTerminal(st) {
     activeCmdStep = st;
     const info = Cases.CMD[st.cmdKey];
-    $('term-title').textContent = `Terminal CLI: ${st.title}`;
-    $('term-hint-text').textContent = 'Ketik perintah yang sesuai lalu tekan Enter.';
+    $('term-title').textContent = st.title;
+    $('term-hint-text').textContent = 'Tekan Enter';
     $('cmd-input').value = '';
     $('term-drawer').classList.add('show');
     $('cmd-input').focus();
     $('term-show-hint').onclick = () => {
       if (!info) return;
-      $('term-hint-text').innerHTML = `Contoh sintaks valid: <code>${info[1]}</code>`;
+      $('term-hint-text').innerHTML = `<code>${info[1]}</code>`;
       $('cmd-input').focus();
     };
   }
@@ -1694,7 +2877,7 @@
     if (info && info[0].test(val)) {
       advanceBenchStep(`Perintah "${val}" sukses dijalankan.`);
     } else {
-      applyPenalty('Sintaks perintah belum tepat. Klik "Lihat Petunjuk" bila perlu');
+      applyPenalty('Perintah salah');
     }
   }
   $('cmd-run').onclick = submitTerminalCmd;
@@ -1729,7 +2912,7 @@
     } else if (st.type === 'plug') {
       applyPenalty(`Ikuti urutan prosedur: ${st.title}`);
     } else {
-      showToast(`${part.label} terpasang di ${sock.label}. Perhatikan langkah aktif.`, 'warn');
+      showToast(`${part.label} terpasang`, 'warn');
     }
   }
 
@@ -1784,7 +2967,14 @@
     if (pcs.some(Boolean)) {
       updateHUD();
       enterOfficeMode();
-      showToast(`PC ${idx + 1} kembali online! (+120 skor)`, 'ok');
+      const leftOnThisFloor = pcs.some((c, i) => c && desks[i] && desks[i].floor === activeFloor);
+      const otherFloor = activeFloor === 1 ? 2 : 1;
+      showToast(
+        leftOnThisFloor
+          ? `PC ${idx + 1} online! (+120)`
+          : `PC ${idx + 1} online! (+120) Naik/turun tangga ke Lt. ${otherFloor}`,
+        'ok'
+      );
       return;
     }
 
@@ -1803,20 +2993,17 @@
     layer.innerHTML = `
       <section class="card card-menu" role="dialog" aria-label="Level Selesai">
         <div class="card-header">
-          <div>
-            <h2 class="card-title">Seluruh Sistem Kembali Online!</h2>
-            <p class="card-subtitle">Semua tiket gangguan perangkat keras dan jaringan tuntas ditangani.</p>
-          </div>
-          <span class="tag tier-0">Level Selesai</span>
+          <h2 class="card-title">Level Selesai!</h2>
+          <span class="tag tier-0">Online</span>
         </div>
         <div class="ticket-box" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">
-          <div><div class="stat-label">Bonus Waktu</div><div class="stat-val ok">+${bonus}</div></div>
-          <div><div class="stat-label">Total Skor</div><div class="stat-val">${score}</div></div>
+          <div><div class="stat-label">Bonus</div><div class="stat-val ok">+${bonus}</div></div>
+          <div><div class="stat-label">Skor</div><div class="stat-val">${score}</div></div>
           <div><div class="stat-label">Rekor</div><div class="stat-val warn">${best}</div></div>
         </div>
         <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
-          <button class="ghost" id="btn-res-menu">Pilih Level</button>
-          <button class="primary" id="btn-res-next">Lanjut Level ${level}</button>
+          <button class="ghost" id="btn-res-menu">Menu</button>
+          <button class="primary" id="btn-res-next">Level ${level}</button>
         </div>
       </section>
     `;
@@ -1840,18 +3027,15 @@
     layer.innerHTML = `
       <section class="card card-menu" role="dialog" aria-label="Waktu Habis">
         <div class="card-header">
-          <div>
-            <h2 class="card-title">Waktu Habis! SLA Terlampaui</h2>
-            <p class="card-subtitle">Masih ada komputer atau server yang belum pulih tepat waktu.</p>
-          </div>
-          <span class="tag tier-2">Server Down</span>
+          <h2 class="card-title">Waktu Habis!</h2>
+          <span class="tag tier-2">Gagal</span>
         </div>
         <div class="ticket-box" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;text-align:center">
-          <div><div class="stat-label">Skor Akhir</div><div class="stat-val">${score}</div></div>
-          <div><div class="stat-label">Rekor Terbaik</div><div class="stat-val warn">${best}</div></div>
+          <div><div class="stat-label">Skor</div><div class="stat-val">${score}</div></div>
+          <div><div class="stat-label">Rekor</div><div class="stat-val warn">${best}</div></div>
         </div>
         <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
-          <button class="ghost" id="btn-over-menu">Pilih Level</button>
+          <button class="ghost" id="btn-over-menu">Menu</button>
           <button class="primary" id="btn-over-retry">Ulangi Level ${level}</button>
         </div>
       </section>
@@ -2064,7 +3248,21 @@
       if (ps.dragged) return;
       setNDC(e);
       raycaster.setFromCamera(pointerNDC, officeCam);
-      const dHit = raycaster.intersectObjects(deskClickTargets, false)[0];
+      // 1. Click on 3D Staircase -> character walks cleanly to entrance & climbs/descends stairs!
+      const sHit = raycaster.intersectObjects(floorLiftHits[activeFloor], false)[0];
+      if (sHit) {
+        const pNow = techGroup.position;
+        const climbTarget = { x: STAIR.cx, z: STAIR.endZ, openIdx: -1 };
+        if (pNow.z > 6.1 && Math.abs(pNow.x - STAIR.cx) > 0.65) {
+          player.target = { x: STAIR.cx, z: 5.8, openIdx: -1, next: climbTarget };
+        } else {
+          player.target = climbTarget;
+        }
+        player.lastNear = -1;
+        return;
+      }
+      // 2. Check Desk / Employee click on active floor
+      const dHit = raycaster.intersectObjects(floorDeskHits[activeFloor], false)[0];
       if (dHit) {
         const idx = dHit.object.userData.deskIdx;
         const d = desks[idx];
@@ -2072,7 +3270,8 @@
         player.lastNear = -1;
         return;
       }
-      const fHit = raycaster.intersectObject(floorMesh, false)[0];
+      // 3. Click-to-walk on active floor tiles/planks
+      const fHit = raycaster.intersectObjects(floorWalkMeshes[activeFloor], false)[0];
       if (fHit) {
         player.target = { x: fHit.point.x, z: fHit.point.z, openIdx: -1 };
         player.lastNear = -1;
@@ -2246,13 +3445,15 @@
           const keep = room; room = null; completePC(last); room = keep;
           sendPresence({ score });
         } else {
+          SFX.ok();
           if (mineGone) enterOfficeMode();
-          showToast(`${by} menuntaskan PC ${last + 1}`, 'ok');
+          showToast(`${by} selesaikan PC ${last + 1}!`, 'ok');
           updateHUD();
         }
       }
     }
-    renderMultiplayerPanel();
+    if (mode === 'menu' && menuView === 'coop') showCoopCard();
+    else renderMultiplayerPanel();
   }
   function updateGhostPeers(now) {
     const live = new Set();
@@ -2271,14 +3472,19 @@
           tag.position.set(0, 2.55, 0);
           g.add(tag);
           g.userData.key = key;
-          g.position.set(clampNum(d.x, -6.5, 6.5), 0, clampNum(d.z, -6, 6.5));
+          g.position.set(clampNum(d.x, OFFICE_MIN_X, OFFICE_MAX_X), clampNum(d.y || 0, -2.5, 2.5), clampNum(d.z, -9, 9));
           officeScene.add(g);
           ghosts.set(q.peer, g);
         }
-        const tx = clampNum(d.x, -6.5, 6.5), tz = clampNum(d.z, -6, 6.5);
+        const tx = clampNum(d.x, OFFICE_MIN_X, OFFICE_MAX_X);
+        const ty = clampNum(d.y || 0, -2.5, 2.5);
+        const tz = clampNum(d.z, -9, 9);
+        const peerFloor = d.floor === 2 ? 2 : 1;
+        g.visible = (peerFloor === activeFloor);
         const moving = Math.hypot(tx - g.position.x, tz - g.position.z) > 0.03;
-        g.position.x += (tx - g.position.x) * 0.25;
-        g.position.z += (tz - g.position.z) * 0.25;
+        g.position.x += (tx - g.position.x) * 0.28;
+        g.position.y += (ty - g.position.y) * 0.28;
+        g.position.z += (tz - g.position.z) * 0.28;
         g.rotation.y = clampNum(d.ry, -7, 7);
         if (g.userData.animate) g.userData.animate(now, moving);
       }
@@ -2290,48 +3496,18 @@
   function renderMultiplayerPanel() {
     const boxEl = $('mp-panel');
     if (!boxEl) return;
-    if (!api) { boxEl.hidden = true; return; }
+    if (!room) { boxEl.hidden = true; return; }
     boxEl.hidden = false;
-    if (room) {
-      const members = room.peers().filter(q => q.kind !== 'agent').map(q => `<div>${q.sameTab ? '[Anda] ' : ''}${peerName(q.presence)}: ${clampNum(q.presence.score, 0, 1e7)}</div>`).join('');
-      boxEl.innerHTML = `<div class="section-label" style="margin-top:0">Room Aktif: ${room.name.slice(3)}</div><div style="font-size:13px;color:var(--muted);margin-bottom:8px">${members}</div><button class="danger" id="btn-mp-leave">Keluar Room</button>`;
-      $('btn-mp-leave').onclick = () => {
-        if (offPeers) offPeers();
-        room.leave().catch(() => {});
-        room = null; round = null; offPeers = null;
-        updateGhostPeers(performance.now());
-        renderMultiplayerPanel();
-      };
-      return;
-    }
-    boxEl.innerHTML = `
-      <div class="section-label" style="margin-top:0">Main Bareng (Multiplayer Room)</div>
-      <div class="mp-row">
-        <input id="mp-nick" maxlength="12" placeholder="Nama Anda">
-        <input id="mp-code" maxlength="12" placeholder="Kode Room">
-        <button id="btn-mp-join">Gabung</button>
-      </div>
-    `;
-    $('btn-mp-join').onclick = async () => {
-      const nick = $('mp-nick').value.trim() || 'Teknisi';
-      const code = $('mp-code').value.toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (!code) { showToast('Masukkan kode room lebih dulu', 'warn'); return; }
-      try {
-        room = await api.join('sd-' + code);
-        clearInterval(timerId); round = null;
-        sendPresence({ name: nick, char: chosenChar, score: 0, round: null, fixed: null, rid: null });
-        offPeers = room.onPeers(syncPeers, () => { room = null; renderMultiplayerPanel(); });
-        renderMultiplayerPanel();
-        showToast('Terhubung ke room ' + code, 'ok');
-      } catch (e) {
-        showToast('Gagal bergabung ke room', 'bad');
-      }
+    const count = room.peers().filter(q => q.kind !== 'agent').length;
+    boxEl.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--muted)"><span>Room <strong style="color:var(--accent);font-family:var(--font-mono)">${room.code}</strong> (${count} pemain)</span><button class="danger" id="btn-mp-leave" style="min-height:30px;padding:2px 10px;font-size:11.5px">Keluar</button></div>`;
+    $('btn-mp-leave').onclick = () => {
+      if (offPeers) offPeers();
+      room.leave().catch(() => {});
+      room = null; round = null; offPeers = null;
+      updateGhostPeers(performance.now());
+      showMainMenu();
     };
   }
-  (async () => {
-    try { api = window.claude ? await window.claude.use('room') : null; } catch (e) { api = null; }
-    renderMultiplayerPanel();
-  })();
 
   /* =========================================================================
      8. UNIFIED 60FPS ANIMATION & SIMULATION LOOP
@@ -2404,19 +3580,37 @@
         benchState.virusMesh.userData.animate(now);
       }
 
-      // 1st-Person Hand Tracking + Finger Grip Curl!
+      // 1st-Person Compact Technician Hand Tracking + Ergonomic Pinch Grip (unobstructed view!)
       if (fpView) {
+        const lHand = fpHands[0];
         const rHand = fpHands[1];
         const gripping = !!benchState.held;
-        const goal = gripping
-          ? benchState.held.group.position.clone().add(new THREE.Vector3(0.32, 0.16, 0.72))
-          : (now < benchState.handUntil && benchState.handReach
-              ? benchState.handReach.clone().add(new THREE.Vector3(0.32, 0.16, 0.72))
-              : rHand.userData.home);
-        rHand.position.lerp(goal, 0.2);
+        const gripOff = new THREE.Vector3(0.12, 0.10, 0.24);
+        let goal = rHand.userData.home;
+        if (gripping) {
+          goal = benchState.held.group.position.clone();
+          benchRig.localToWorld(goal);
+          goal.add(gripOff);
+        } else if (now < benchState.handUntil && benchState.handReach) {
+          goal = benchState.handReach.clone();
+          benchRig.localToWorld(goal);
+          goal.add(gripOff);
+        }
+        rHand.position.lerp(goal, 0.24);
+
+        // Gentle natural wrist angle (stays compact & never blocks workbench hardware!)
+        lHand.position.y = lHand.userData.home.y + Math.sin(now * 0.0022) * 0.015;
+        lHand.rotation.set(-0.22, -0.24, 0);
+        const rYaw = clampNum(0.24 - rHand.position.x * 0.08, -0.25, 0.55);
+        rHand.rotation.set(gripping ? -0.18 : -0.24, rYaw, 0);
+
         if (rHand.userData.fingers) {
-          const curlGoal = gripping ? 0.55 : 0.08;
+          const curlGoal = gripping ? -0.58 : -0.08;
           rHand.userData.fingers.rotation.x += (curlGoal - rHand.userData.fingers.rotation.x) * 0.25;
+        }
+        if (rHand.userData.thumb) {
+          const thumbGoal = gripping ? -0.52 : -0.26;
+          rHand.userData.thumb.rotation.x += (thumbGoal - rHand.userData.thumb.rotation.x) * 0.25;
         }
       }
 
@@ -2437,9 +3631,15 @@
 
     let firstFaultDesk = null;
     desks.forEach((d, i) => {
+      if (d.floor !== activeFloor) return;
       const bad = !!pcs[i];
       const isTalkingNow = (mode === 'ticket' && activeTicketIdx === i);
-      d.screen.material = bad ? scrBadMat : d.okMat;
+      if (bad) {
+        const ft = Cases.faultVisualOf(pcs[i]);
+        d.screen.material = badScreenMats[ft] || badScreenMats.net;
+      } else {
+        d.screen.material = d.okMat;
+      }
       d.towerLed.material.color.set(bad ? '#ef4444' : '#22c55e');
 
       // Smoothly swivel the employee's chair toward the technician during conversation, or back to desk!
@@ -2485,14 +3685,14 @@
     }
 
     if (mode === 'menu' || mode === 'result') {
-      // Smooth front-hemisphere architectural glide showcasing windows, NOC wall & glass rooms!
-      const a = now / 7500;
+      // Smooth front-hemisphere architectural glide showcasing BOTH connected divisions!
+      const a = now / 8500;
       officeCam.position.set(
-        Math.sin(a) * 10.8,
-        9.4 + Math.sin(a * 0.7) * 1.0,
-        14.2 + Math.cos(a * 1.2) * 1.6
+        4.2 + Math.sin(a) * 12.5,
+        10.6 + Math.sin(a * 0.7) * 1.1,
+        15.8 + Math.cos(a * 1.2) * 1.8
       );
-      officeCam.lookAt(-1.4, 0.85, -0.8);
+      officeCam.lookAt(3.2, 0.85, -0.8);
       techGroup.visible = true;
       if (activeCharRig && activeCharRig.userData.animate) activeCharRig.userData.animate(now, false);
       renderer.render(officeScene, officeCam);
@@ -2537,7 +3737,7 @@
     const p = techGroup.position;
     let dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
     let dz = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
-    const chase = !fpView && !!room;
+    const chase = false;
 
     if (fpView || chase) {
       player.yaw -= dx * 2.4 * dt;
@@ -2551,15 +3751,21 @@
     } else if (player.target) {
       dx = player.target.x - p.x;
       dz = player.target.z - p.z;
-      if (Math.hypot(dx, dz) < 0.18) {
-        const openIdx = player.target.openIdx;
-        player.target = null;
-        dx = dz = 0;
-        if (openIdx >= 0 && pcs[openIdx]) {
-          player.lastNear = openIdx;
-          openTicketCard(openIdx);
-          renderer.render(officeScene, officeCam);
-          return;
+      if (Math.hypot(dx, dz) < 0.22) {
+        if (player.target.next) {
+          player.target = player.target.next;
+          dx = player.target.x - p.x;
+          dz = player.target.z - p.z;
+        } else {
+          const openIdx = player.target.openIdx;
+          player.target = null;
+          dx = dz = 0;
+          if (openIdx >= 0 && pcs[openIdx]) {
+            player.lastNear = openIdx;
+            openTicketCard(openIdx);
+            renderer.render(officeScene, officeCam);
+            return;
+          }
         }
       }
     }
@@ -2582,6 +3788,22 @@
       }
     }
 
+    // Physical 3D Staircase Elevation & Seamless Floor Transition (Walk up/down directly!)
+    if (p.x >= STAIR.minX && p.x <= STAIR.maxX && p.z >= STAIR.entryZ) {
+      const prog = clampNum((p.z - STAIR.entryZ) / (STAIR.endZ - STAIR.entryZ), 0, 1);
+      const targetY = activeFloor === 1 ? (prog * 2.15) : (-prog * 1.95);
+      p.y += (targetY - p.y) * Math.min(1, dt * 16);
+      if (prog >= 0.84 && now > stairCooldownUntil) {
+        switchFloor(activeFloor === 1 ? 2 : 1, true);
+        renderer.render(officeScene, officeCam);
+        return;
+      }
+    } else if (Math.abs(p.y) > 0.005) {
+      p.y += (0 - p.y) * Math.min(1, dt * 14);
+    } else {
+      p.y = 0;
+    }
+
     // Animate articulated arms, legs, knees & head!
     if (activeCharRig && activeCharRig.userData.animate) {
       activeCharRig.userData.animate(now, isMoving);
@@ -2589,7 +3811,7 @@
 
     let nearIdx = -1;
     for (let i = 0; i < desks.length; i++) {
-      if (pcs[i] && Math.hypot(p.x - desks[i].standX, p.z - desks[i].standZ) < 1.25) {
+      if (desks[i].floor === activeFloor && pcs[i] && Math.hypot(p.x - desks[i].standX, p.z - desks[i].standZ) < 1.25) {
         nearIdx = i;
         break;
       }
@@ -2600,23 +3822,27 @@
     techGroup.visible = !fpView;
 
     if (fpView) {
-      officeCam.position.set(p.x, 1.82, p.z);
-      officeCam.lookAt(p.x + Math.sin(player.yaw), 1.70, p.z + Math.cos(player.yaw));
+      officeCam.position.set(p.x, p.y + 1.82, p.z);
+      officeCam.lookAt(p.x + Math.sin(player.yaw), p.y + 1.70, p.z + Math.cos(player.yaw));
     } else if (chase) {
       const sx = Math.sin(player.yaw), sz = Math.cos(player.yaw);
-      officeCam.position.lerp(new THREE.Vector3(clampNum(p.x - sx * 4.8, -10.2, 10.2), 4.0, clampNum(p.z - sz * 4.8, -8.8, 8.8)), Math.min(1, dt * 8));
+      officeCam.position.lerp(new THREE.Vector3(clampNum(p.x - sx * 4.8, OFFICE_MIN_X + 0.8, OFFICE_MAX_X - 0.8), 4.0, clampNum(p.z - sz * 4.8, -8.8, 8.8)), Math.min(1, dt * 8));
       officeCam.lookAt(p.x + sx * 1.5, 1.2, p.z + sz * 1.5);
     } else {
-      officeCam.position.lerp(new THREE.Vector3(p.x * 0.38, 15.6, 15.2 + p.z * 0.35), Math.min(1, dt * 6));
-      officeCam.lookAt(p.x * 0.32, 0.25, 0.2 + p.z * 0.25);
+      // 1:1 horizontal tracking all the way to both far-left & far-right walls so character is ALWAYS framed!
+      const camX = clampNum(p.x, OFFICE_MIN_X + 3.0, OFFICE_MAX_X - 3.0);
+      officeCam.position.lerp(new THREE.Vector3(camX, 15.2, 14.8 + p.z * 0.42), Math.min(1, dt * 7));
+      officeCam.lookAt(camX, 0.30, p.z * 0.35);
     }
 
-    if (room && now - player.sentAt > 120) {
+    if (room && now - player.sentAt > 110) {
       player.sentAt = now;
       sendPresence({
         x: Math.round(p.x * 100) / 100,
+        y: Math.round(p.y * 100) / 100,
         z: Math.round(p.z * 100) / 100,
         ry: Math.round(techGroup.rotation.y * 100) / 100,
+        floor: activeFloor,
         rid: round && round.id
       });
     }
@@ -2655,9 +3881,9 @@
     };
 
     const steps = [
-      [28, 'Mengompilasi refleksi studio Three.js...'],
-      [64, 'Membangun ruang kantor & karakter 3D...'],
-      [100, 'Siap dimainkan']
+      [35, 'Memuat...'],
+      [75, 'Memuat...'],
+      [100, 'Siap!']
     ];
     steps.forEach(([pct, msg], idx) => {
       setTimeout(() => {

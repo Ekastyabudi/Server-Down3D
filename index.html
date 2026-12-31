@@ -32,12 +32,11 @@
         </svg>
       </div>
       <h1 class="splash-title">SERVER DOWN! <span>3D</span></h1>
-      <p class="splash-sub">Simulasi Teknisi IT & Perbaikan Perangkat Keras</p>
-      <div class="splash-bar" aria-hidden="true">
+      <div class="splash-bar" style="margin-top:18px" aria-hidden="true">
         <div class="splash-bar-fill" id="splash-fill"></div>
       </div>
-      <div class="splash-status" id="splash-status">Menyiapkan engine Three.js WebGL...</div>
-      <button class="ghost splash-skip" id="splash-skip" hidden>Masuk ke Menu Utama</button>
+      <div class="splash-status" id="splash-status">Memuat...</div>
+      <button class="ghost splash-skip" id="splash-skip" hidden>Mulai</button>
     </div>
   </div>
 
@@ -60,6 +59,7 @@
   <header id="hud-bar">
     <div class="hud-group">
       <div class="hud-stats" id="hud-stats" aria-label="Status permainan">
+        <div class="stat-pill"><span class="stat-label">Lantai</span><span class="stat-val" id="st-floor">1</span></div>
         <div class="stat-pill"><span class="stat-label">Level</span><span class="stat-val" id="st-level">1</span></div>
         <div class="stat-pill"><span class="stat-label">PC Rusak</span><span class="stat-val" id="st-left">0</span></div>
         <div class="stat-pill"><span class="stat-label">Waktu</span><span class="stat-val" id="st-time">0s</span></div>
@@ -68,22 +68,22 @@
       </div>
     </div>
     <div class="hud-group">
-      <button class="ghost icon-btn" id="btn-cam" title="Ubah sudut kamera (V)" aria-label="Ubah sudut kamera">
+      <button class="ghost icon-btn" id="btn-cam" title="Kamera (V)" aria-label="Ubah sudut kamera">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-        <span class="btn-label" id="lbl-cam">Kamera Atas</span>
+        <span class="btn-label" id="lbl-cam">Atas</span>
       </button>
-      <button class="ghost icon-btn" id="btn-gfx" title="Mode kualitas grafis Three.js" aria-label="Ubah kualitas grafis">
+      <button class="ghost icon-btn" id="btn-gfx" title="Grafis" aria-label="Ubah kualitas grafis">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        <span class="btn-label" id="lbl-gfx">Grafis: Ringan</span>
+        <span class="btn-label" id="lbl-gfx">Ringan</span>
       </button>
-      <button class="ghost icon-btn" id="btn-sfx" title="Efek suara mekanik" aria-label="Aktifkan atau matikan suara">
+      <button class="ghost icon-btn" id="btn-sfx" title="Suara" aria-label="Suara">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path id="sfx-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
       </button>
-      <button class="ghost icon-btn" id="btn-fs" title="Mode layar penuh (F)" aria-label="Mode layar penuh">
+      <button class="ghost icon-btn" id="btn-fs" title="Layar Penuh (F)" aria-label="Layar penuh">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-        <span class="btn-label">Layar Penuh</span>
+        <span class="btn-label">Full</span>
       </button>
-      <button class="ghost icon-btn" id="btn-menu" title="Kembali ke menu level" aria-label="Menu level">
+      <button class="ghost icon-btn" id="btn-menu" title="Menu" aria-label="Menu">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         <span class="btn-label">Menu</span>
       </button>
@@ -97,27 +97,27 @@
   <div id="card-layer" class="center"></div>
 
   <!-- Floating CLI Terminal Drawer -->
-  <div id="term-drawer" role="dialog" aria-label="Terminal Perintah IT">
+  <div id="term-drawer" role="dialog" aria-label="Terminal">
     <div class="term-head">
-      <span id="term-title">Terminal Perintah</span>
-      <button class="ghost" style="min-height:34px;padding:4px 10px;font-size:12px" id="term-close">Tutup (Esc)</button>
+      <span id="term-title">Terminal</span>
+      <button class="ghost" style="min-height:34px;padding:4px 10px;font-size:12px" id="term-close">Tutup</button>
     </div>
     <div class="term-row">
       <span class="term-prompt">IT-ADMIN&gt;</span>
-      <input id="cmd-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ketik perintah lalu tekan Enter...">
-      <button class="primary" id="cmd-run" style="min-height:44px">Jalankan</button>
+      <input id="cmd-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ketik perintah...">
+      <button class="primary" id="cmd-run" style="min-height:44px">Kirim</button>
     </div>
     <div class="term-hint">
-      <span id="term-hint-text">Klik tombol petunjuk jika lupa sintaks perintah.</span>
-      <button class="ghost" style="min-height:32px;padding:4px 10px;font-size:12px" id="term-show-hint">Lihat Petunjuk</button>
+      <span id="term-hint-text">Tekan Enter</span>
+      <button class="ghost" style="min-height:32px;padding:4px 10px;font-size:12px" id="term-show-hint">Petunjuk</button>
     </div>
   </div>
 
   <!-- Workbench Turntable Controls -->
   <div id="bench-tools">
-    <button class="ghost icon-btn" id="btn-rot-l" title="Putar meja ke kiri (Q)" aria-label="Putar meja ke kiri">Putar Kiri (Q)</button>
-    <button class="ghost icon-btn" id="btn-rot-r" title="Putar meja ke kanan (E)" aria-label="Putar meja ke kanan">Putar Kanan (E)</button>
-    <button class="ghost icon-btn" id="btn-back-office" title="Kembali ke ruang kantor (Esc)">Kembali</button>
+    <button class="ghost icon-btn" id="btn-rot-l" title="Putar Kiri (Q)" aria-label="Putar kiri">Kiri (Q)</button>
+    <button class="ghost icon-btn" id="btn-rot-r" title="Putar Kanan (E)" aria-label="Putar kanan">Kanan (E)</button>
+    <button class="ghost icon-btn" id="btn-back-office" title="Kembali (Esc)">Kembali</button>
   </div>
 
   <!-- Bottom Controls Hint -->
@@ -125,6 +125,7 @@
 
   <!-- Separated Modular Three.js & Game Assets -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="assets/js/audio.js"></script>
   <script src="assets/js/textures.js"></script>
   <script src="assets/js/environment.js"></script>
@@ -132,6 +133,7 @@
   <script src="assets/js/hardware.js"></script>
   <script src="assets/js/characters.js"></script>
   <script src="assets/js/cases.js"></script>
+  <script src="assets/js/multiplayer.js"></script>
   <script src="assets/js/main.js"></script>
 </body>
 </html>
