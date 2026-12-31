@@ -112,40 +112,94 @@
   floorMesh.receiveShadow = true;
   officeScene.add(floorMesh);
 
-  // Outer Architectural Walls & Baseboards
-  const wallMat = pbr('#394659', 0.04, 0.84);
-  const sideWallMat = pbr('#2f3b4d', 0.04, 0.86);
-  box(officeScene, OFFICE_W, 3.2, 0.32, wallMat, 0, 1.6, -OFFICE_D / 2 - 0.16).receiveShadow = true;
-  box(officeScene, OFFICE_W, 0.18, 0.36, M.pvcDark, 0, 0.09, -OFFICE_D / 2 - 0.14);
+  // Outer Architectural Walls, Baseboards, Upper Trim & Structural Pilasters
+  const wallMat = pbr('#313e52', 0.04, 0.84);
+  const sideWallMat = pbr('#283446', 0.04, 0.86);
+  const trimDarkMat = pbr('#182130', 0.28, 0.52);
+  box(officeScene, OFFICE_W, 3.35, 0.32, wallMat, 0, 1.675, -OFFICE_D / 2 - 0.16).receiveShadow = true;
+  box(officeScene, OFFICE_W, 0.20, 0.38, trimDarkMat, 0, 0.10, -OFFICE_D / 2 - 0.13);
+  box(officeScene, OFFICE_W, 0.14, 0.38, trimDarkMat, 0, 3.32, -OFFICE_D / 2 - 0.13);
   const sideWalls = [
-    box(officeScene, 0.32, 3.2, OFFICE_D, sideWallMat, -OFFICE_W / 2 - 0.16, 1.6, 0),
-    box(officeScene, 0.32, 3.2, OFFICE_D, sideWallMat, OFFICE_W / 2 + 0.16, 1.6, 0),
-    box(officeScene, OFFICE_W, 3.2, 0.32, sideWallMat, 0, 1.6, OFFICE_D / 2 + 0.16)
+    box(officeScene, 0.32, 3.35, OFFICE_D, sideWallMat, -OFFICE_W / 2 - 0.16, 1.675, 0),
+    box(officeScene, 0.32, 3.35, OFFICE_D, sideWallMat, OFFICE_W / 2 + 0.16, 1.675, 0),
+    box(officeScene, OFFICE_W, 3.35, 0.32, sideWallMat, 0, 1.675, OFFICE_D / 2 + 0.16)
   ];
   sideWalls.forEach(w => (w.visible = false));
 
-  // 3 Back Wall Skylight Windows + IT SOP Board
-  [-7.2, 0, 7.2].forEach((wx, wIdx) => {
-    if (wIdx === 1) return; // Center holds SOP board
-    box(officeScene, 3.4, 1.45, 0.10, M.pvcDark, wx, 1.72, -OFFICE_D / 2 + 0.04);
-    box(officeScene, 3.18, 1.24, 0.08, new THREE.MeshBasicMaterial({ color: '#4c86a8' }), wx, 1.72, -OFFICE_D / 2 + 0.06);
-    box(officeScene, 0.07, 1.24, 0.11, M.pvcDark, wx, 1.72, -OFFICE_D / 2 + 0.08);
+  // Architectural Structural Pilasters along Back Wall aligned with Glass Partitions
+  [-10.75, -3.4, 3.4, 10.75].forEach(cx => {
+    box(officeScene, 0.42, 3.35, 0.38, pbr('#243042', 0.14, 0.72), cx, 1.675, -OFFICE_D / 2 + 0.04);
+    box(officeScene, 0.06, 2.2, 0.05, new THREE.MeshBasicMaterial({ color: '#e6c28b' }), cx, 1.75, -OFFICE_D / 2 + 0.24);
+  });
+
+  // Panoramic City-Skyline Office Windows with Aluminum Mullions, Sills & Warm Light Beams
+  const skylineMat = new THREE.MeshBasicMaterial({ map: Textures.windowSkyline() });
+  [-7.1, 7.1].forEach(wx => {
+    // Deep recessed frame + window sill + overhead blind pelmet
+    box(officeScene, 4.35, 1.78, 0.12, trimDarkMat, wx, 1.84, -OFFICE_D / 2 + 0.04);
+    box(officeScene, 4.50, 0.09, 0.26, pbr('#475569', 0.35, 0.48), wx, 0.94, -OFFICE_D / 2 + 0.10);
+    box(officeScene, 4.35, 0.16, 0.18, trimDarkMat, wx, 2.74, -OFFICE_D / 2 + 0.07);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(4.12, 1.56), skylineMat);
+    pane.position.set(wx, 1.84, -OFFICE_D / 2 + 0.108);
+    officeScene.add(pane);
+    // Vertical aluminum mullions
+    [-1.35, 0, 1.35].forEach(mx => {
+      box(officeScene, 0.06, 1.58, 0.08, M.darkMetal, wx + mx, 1.84, -OFFICE_D / 2 + 0.11);
+    });
     const beam = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.0, 3.6),
-      new THREE.MeshBasicMaterial({ color: 0xe6cfa8, transparent: true, opacity: 0.022, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.PlaneGeometry(4.0, 4.2),
+      new THREE.MeshBasicMaterial({ color: 0xe6cfa8, transparent: true, opacity: 0.025, side: THREE.DoubleSide, depthWrite: false })
     );
-    beam.position.set(wx, 1.2, -OFFICE_D / 2 + 1.35);
+    beam.position.set(wx, 1.25, -OFFICE_D / 2 + 1.55);
     beam.rotation.x = -0.58;
     officeScene.add(beam);
   });
 
-  const sopTex = Textures.panelTexture(
-    ['DIVISI INFRASTRUKTUR IT', '1. Diagnosis Gejala & Fisik', '2. Pasang Konektor Presisi', '3. Uji Layanan via Terminal'],
-    '#0c2d27', '#d1fae5', '#14b8a6'
+  // Central Back Wall: Warm Wood-Slat Architectural Feature Panel + Wide NOC Monitor + Wall Clock + AC Unit
+  const backWoodSlatMat = pbr('#6e492c', 0.06, 0.60);
+  box(officeScene, 6.2, 3.05, 0.05, pbr('#182130', 0.1, 0.85), 0, 1.68, -OFFICE_D / 2 + 0.02);
+  for (let s = -2.9; s <= 2.91; s += 0.24) {
+    box(officeScene, 0.09, 2.96, 0.08, backWoodSlatMat, s, 1.68, -OFFICE_D / 2 + 0.05);
+  }
+  // Recessed Wide-Format NOC Wall Monitor
+  box(officeScene, 3.92, 1.92, 0.12, M.pvcBlack, 0, 1.72, -OFFICE_D / 2 + 0.11);
+  box(officeScene, 3.94, 0.05, 0.13, new THREE.MeshBasicMaterial({ color: '#14b8a6' }), 0, 0.74, -OFFICE_D / 2 + 0.12);
+  const nocScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.74, 1.74),
+    new THREE.MeshBasicMaterial({ map: Textures.nocDashboard() })
   );
-  const sopBoard = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.52), new THREE.MeshBasicMaterial({ map: sopTex }));
-  sopBoard.position.set(0, 1.72, -OFFICE_D / 2 + 0.05);
-  officeScene.add(sopBoard);
+  nocScreen.position.set(0, 1.72, -OFFICE_D / 2 + 0.18);
+  officeScene.add(nocScreen);
+
+  // Modern Analog Wall Clock (right of NOC display) & Wall-Mounted AC Split Unit (left of NOC display)
+  const clockMesh = new THREE.Mesh(
+    new THREE.CircleGeometry(0.32, 24),
+    new THREE.MeshBasicMaterial({ map: Textures.wallClockTex() })
+  );
+  clockMesh.position.set(2.55, 2.32, -OFFICE_D / 2 + 0.12);
+  officeScene.add(clockMesh);
+
+  const acUnit = new THREE.Group();
+  acUnit.position.set(-2.45, 2.86, -OFFICE_D / 2 + 0.22);
+  box(acUnit, 1.15, 0.30, 0.28, pbr('#cbd5e1', 0.15, 0.45), 0, 0, 0);
+  box(acUnit, 1.02, 0.05, 0.06, M.pvcDark, 0, -0.09, 0.14);
+  box(acUnit, 0.06, 0.03, 0.04, new THREE.MeshBasicMaterial({ color: '#22c55e' }), 0.42, 0.04, 0.145);
+  officeScene.add(acUnit);
+
+  // Framed Minimalist Wall Art inside Executive Office (Back-Left)
+  box(officeScene, 1.24, 0.94, 0.06, trimDarkMat, -9.85, 1.88, -OFFICE_D / 2 + 0.05);
+  const execArt = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.12, 0.82),
+    new THREE.MeshBasicMaterial({ map: Textures.wallArtTex(0) })
+  );
+  execArt.position.set(-9.85, 1.88, -OFFICE_D / 2 + 0.09);
+  officeScene.add(execArt);
+
+  // Wall Emergency Fire Extinguisher & Network Patch Box near Data Center Entrance
+  box(officeScene, 0.48, 0.62, 0.14, pbr('#991b1b', 0.25, 0.42), 4.25, 1.25, -OFFICE_D / 2 + 0.08);
+  box(officeScene, 0.34, 0.44, 0.04, pbr('#ef4444', 0.2, 0.35), 4.25, 1.25, -OFFICE_D / 2 + 0.15);
+  box(officeScene, 0.62, 0.44, 0.12, M.darkMetal, 5.25, 1.88, -OFFICE_D / 2 + 0.07);
+  box(officeScene, 0.08, 0.05, 0.04, new THREE.MeshBasicMaterial({ color: '#38bdf8' }), 5.42, 1.98, -OFFICE_D / 2 + 0.14);
 
   // =========================================================================
   // 2D ORIENTED BOUNDING BOX COLLISION SYSTEM (Zero clipping through desks/walls!)
@@ -261,25 +315,112 @@
   addPartition(-3.1, 6.2, 3.4, Math.PI / 2, 'slat');
   addPartition(3.1, 6.2, 3.4, Math.PI / 2, 'slat');
 
-  // Corner Data Center Server Racks (inside Glass Server Room back-right) & Corner Plants
-  [8.6, 10.0].forEach(rx => {
-    const rackMat = new THREE.MeshStandardMaterial({ map: Textures.brushedMetal('#1b2434', true), metalness: 0.65, roughness: 0.38 });
-    box(officeScene, 1.08, 2.35, 0.92, rackMat, rx, 1.175, -8.35);
-    for (let u = 0; u < 5; u++) {
-      box(officeScene, 0.92, 0.26, 0.05, M.darkMetal, rx, 0.38 + u * 0.38, -7.88);
-      box(officeScene, 0.08, 0.06, 0.06, new THREE.MeshBasicMaterial({ color: u % 2 ? '#22c55e' : '#38bdf8' }), rx + 0.32, 0.38 + u * 0.38, -7.85);
-    }
-    addCollider(rx, -8.35, 0.6, 0.55, 0);
+  // Architectural Room Header Plaques above Glass Partitions
+  [
+    [-8.5, -3.6, 'RUANG MANAJER', '#f59e0b'],
+    [ 8.5, -3.6, 'DATA CENTER',   '#38bdf8']
+  ].forEach(([sx, sz, txt, col]) => {
+    const sign = Hardware.makeLabelSprite(txt, '#0f172a', col);
+    sign.scale.set(1.65, 0.25, 1);
+    sign.position.set(sx, 2.52, sz);
+    officeScene.add(sign);
   });
 
-  [[-9.8, 8.2], [9.8, 8.2], [-9.8, -8.2]].forEach(([px, pz]) => {
-    cyl(officeScene, 0.36, 0.58, pbr('#9a4a1c', 0.1, 0.7), px, 0.29, pz);
-    const foliage = new THREE.Mesh(new THREE.IcosahedronGeometry(0.58, 1), pbr('#1f7a4c', 0.05, 0.75));
-    foliage.position.set(px, 1.02, pz);
-    foliage.castShadow = true;
-    officeScene.add(foliage);
-    addCollider(px, pz, 0.45, 0.45, 0);
+  // =========================================================================
+  // FLOOR ZONES: WOVEN DEPARTMENT CARPETS, DATA CENTER RAISED FLOOR & TRIM
+  // =========================================================================
+  function addFloorZone(x, z, w, d, mat, borderHex = null) {
+    if (borderHex) {
+      const border = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.16, d + 0.16), pbr(borderHex, 0.2, 0.7));
+      border.rotation.x = -Math.PI / 2;
+      border.position.set(x, 0.004, z);
+      border.receiveShadow = true;
+      officeScene.add(border);
+    }
+    const zone = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+    zone.rotation.x = -Math.PI / 2;
+    zone.position.set(x, 0.008, z);
+    zone.receiveShadow = true;
+    officeScene.add(zone);
+  }
+
+  // Executive Room Carpet (Back-Left), Data Center Anti-Static Raised Floor (Back-Right)
+  addFloorZone(-7.1, -6.5, 6.4, 5.2, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#1e2c3e', '#2a3d54'), roughness: 0.92 }), '#475569');
+  addFloorZone( 7.2, -6.5, 6.8, 5.6, new THREE.MeshStandardMaterial({ map: Textures.raisedServerFloor(), roughness: 0.55, metalness: 0.30 }), '#0d9488');
+  // Middle Cubicle & Design Studio Carpet Pads + Front Reception Rug
+  addFloorZone(-7.8, -0.2, 5.2, 4.3, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#213042', '#2d4057'), roughness: 0.92 }), '#334155');
+  addFloorZone( 7.7, -0.1, 5.2, 4.3, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#233140', '#314559'), roughness: 0.92 }), '#334155');
+  addFloorZone( 0.0,  5.9, 5.4, 3.8, new THREE.MeshStandardMaterial({ map: Textures.officeCarpet('#1d2e3d', '#294052'), roughness: 0.92 }), '#0f766e');
+
+  // Subtle Main Corridor Wayfinding Strips
+  const corridorTrimMat = pbr('#1e293b', 0.2, 0.65);
+  [-3.2, 3.2].forEach(cx => {
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.10, 11.4), corridorTrimMat);
+    strip.rotation.x = -Math.PI / 2;
+    strip.position.set(cx, 0.005, 0.2);
+    officeScene.add(strip);
   });
+
+  // 3 Illuminated 42U Data Center Server Racks + Overhead Cable Ladder (Back-Right Glass Room)
+  const serverRackLeds = [];
+  const rackMetalMat = new THREE.MeshStandardMaterial({ map: Textures.brushedMetal('#182130', true), metalness: 0.68, roughness: 0.36 });
+  [7.35, 8.70, 10.05].forEach((rx, rIdx) => {
+    box(officeScene, 1.12, 2.42, 0.94, rackMetalMat, rx, 1.21, -8.52);
+    // Perforated glass front door accent
+    box(officeScene, 0.96, 2.18, 0.04, pbr('#0f172a', 0.3, 0.22, { opacity: 0.52 }), rx, 1.21, -8.03);
+    for (let u = 0; u < 6; u++) {
+      box(officeScene, 0.92, 0.24, 0.05, M.darkMetal, rx, 0.34 + u * 0.34, -8.06);
+      const ledMat = new THREE.MeshBasicMaterial({ color: (u + rIdx) % 3 === 0 ? '#38bdf8' : '#22c55e' });
+      box(officeScene, 0.08, 0.05, 0.05, ledMat, rx + 0.32, 0.34 + u * 0.34, -8.02);
+      serverRackLeds.push({ mat: ledMat, phase: rIdx * 2.1 + u * 1.3 });
+    }
+    addCollider(rx, -8.52, 0.62, 0.55, 0);
+  });
+  // Overhead Cable Ladder Tray linking all 3 Server Racks
+  box(officeScene, 3.9, 0.06, 0.36, M.darkMetal, 8.70, 2.52, -8.52);
+
+  // Executive Credenza & Bookshelf against Back-Left Wall (well clear of Manager Desk!)
+  const credenza = new THREE.Group();
+  credenza.position.set(-7.1, 0, -9.05);
+  box(credenza, 2.95, 0.78, 0.54, pbr('#3b281c', 0.08, 0.46), 0, 0.39, 0);
+  box(credenza, 2.84, 0.04, 0.56, pbr('#5c3d28', 0.08, 0.44), 0, 0.79, 0);
+  // Books & Award Plaque on Credenza
+  ['#0f766e', '#b91c1c', '#1d4ed8', '#d97706'].forEach((bc, bIdx) => {
+    box(credenza, 0.11, 0.32, 0.24, pbr(bc, 0.08, 0.7), -1.05 + bIdx * 0.13, 0.96, -0.04);
+  });
+  cyl(credenza, 0.09, 0.28, M.gold, 0.85, 0.94, 0);
+  officeScene.add(credenza);
+  addCollider(-7.1, -9.05, 1.52, 0.34, 0);
+
+  // Layered Modern Office Plants (Ceramic Planter + Wood Stem + Clustered Foliage!)
+  function addOfficePlant(px, pz, scale = 1.0, withCollider = true) {
+    const pg = new THREE.Group();
+    pg.position.set(px, 0, pz);
+    pg.scale.setScalar(scale);
+    // Ceramic pot + dark soil + rim
+    cyl(pg, 0.32, 0.52, pbr('#d6cfc2', 0.06, 0.65), 0, 0.26, 0);
+    cyl(pg, 0.34, 0.06, pbr('#b8b0a0', 0.06, 0.60), 0, 0.51, 0);
+    cyl(pg, 0.29, 0.04, pbr('#2e1f14', 0.04, 0.92), 0, 0.52, 0);
+    // Multi-stem woody trunk + lush clustered foliage layers
+    cyl(pg, 0.045, 0.52, pbr('#5c3a21', 0.05, 0.85), 0, 0.74, 0);
+    const leafMat1 = pbr('#1b6b43', 0.06, 0.72);
+    const leafMat2 = pbr('#248252', 0.06, 0.68);
+    [[0, 1.18, 0, 0.42, leafMat1], [-0.22, 0.98, 0.16, 0.30, leafMat2], [0.22, 1.02, -0.14, 0.32, leafMat2], [0.14, 1.28, 0.18, 0.26, leafMat1], [-0.16, 1.24, -0.16, 0.28, leafMat1]].forEach(([lx, ly, lz, lr, lm]) => {
+      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(lr, 1), lm);
+      puff.position.set(lx, ly, lz);
+      puff.scale.set(1.08, 0.82, 1.08);
+      puff.castShadow = true;
+      pg.add(puff);
+    });
+    officeScene.add(pg);
+    if (withCollider) addCollider(px, pz, 0.42 * scale, 0.42 * scale, 0);
+  }
+
+  addOfficePlant(-10.1, -8.6, 1.05, true);
+  addOfficePlant( -2.85, -8.85, 0.86, true);
+  addOfficePlant(  2.85, -8.85, 0.86, true);
+  addOfficePlant(-10.25,  8.75, 1.00, true);
+  addOfficePlant( 10.25,  8.75, 1.00, true);
 
   // 9 Diverse Office Workstations across the spacious partitioned floor!
   const woodMaps = Textures.workbenchWood();
@@ -291,29 +432,69 @@
     teak: pbr('#7a4b2a', 0.08, 0.50)
   };
   const kbTopMat = new THREE.MeshStandardMaterial({ map: Textures.keyboardTex(), roughness: 0.45 });
-  const scrOkMat = new THREE.MeshBasicMaterial({ map: Textures.pcScreenTex(false) });
+  const scrOkMats = [0, 1, 2].map(v => new THREE.MeshBasicMaterial({ map: Textures.pcScreenTex(false, v) }));
   const scrBadMat = new THREE.MeshBasicMaterial({ map: Textures.pcScreenTex(true) });
 
-  // Executive Rug (Ruang Manajer back-left) & Pantry Water Cooler + Steel Filing Cabinets
-  const execRug = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 4.4), pbr('#1e2c3e', 0.02, 0.92));
-  execRug.rotation.x = -Math.PI / 2;
-  execRug.position.set(-7.1, 0.008, -6.5);
-  execRug.receiveShadow = true;
-  officeScene.add(execRug);
+  // Mini Pantry & Coffee Bar (Left Wall: Espresso Counter + Water Cooler)
+  const pantry = new THREE.Group();
+  pantry.position.set(-10.25, 0, 3.6);
+  // Dark wood pantry counter + espresso machine + stacked cups
+  box(pantry, 0.72, 0.92, 1.48, pbr('#2a221d', 0.1, 0.55), 0, 0.46, -0.45);
+  box(pantry, 0.76, 0.05, 1.54, pbr('#94a3b8', 0.25, 0.40), 0, 0.94, -0.45);
+  box(pantry, 0.42, 0.46, 0.44, M.pvcBlack, -0.06, 1.18, -0.78);
+  box(pantry, 0.06, 0.04, 0.06, new THREE.MeshBasicMaterial({ color: '#f59e0b' }), 0.16, 1.32, -0.78);
+  cyl(pantry, 0.06, 0.16, pbr('#e2e8f0', 0.05, 0.6), 0.10, 1.04, -0.22);
+  cyl(pantry, 0.06, 0.16, pbr('#e2e8f0', 0.05, 0.6), 0.10, 1.04, -0.02);
+  // Water cooler beside counter
+  box(pantry, 0.56, 1.08, 0.56, pbr('#cbd5e1', 0.15, 0.5), 0, 0.54, 0.72);
+  cyl(pantry, 0.21, 0.56, pbr('#38bdf8', 0.1, 0.15, { opacity: 0.72 }), 0, 1.36, 0.72);
+  officeScene.add(pantry);
+  addCollider(-10.25, 3.6, 0.48, 1.15, 0);
 
-  const cooler = new THREE.Group();
-  cooler.position.set(-10.1, 0, 3.3);
-  box(cooler, 0.60, 1.12, 0.60, pbr('#cbd5e1', 0.15, 0.5), 0, 0.56, 0);
-  cyl(cooler, 0.22, 0.58, pbr('#38bdf8', 0.1, 0.15, { opacity: 0.72 }), 0, 1.42, 0);
-  officeScene.add(cooler);
-  addCollider(-10.1, 3.3, 0.42, 0.42, 0);
+  // Print & Filing Hub (Right Wall: Steel Filing Cabinet + Enterprise Multifunction Copier)
+  const printHub = new THREE.Group();
+  printHub.position.set(10.20, 0, 3.3);
+  box(printHub, 0.74, 1.56, 1.02, M.darkMetal, 0, 0.78, -0.58);
+  for (let dr = 0; dr < 3; dr++) box(printHub, 0.05, 0.36, 0.84, M.nickel, -0.37, 0.32 + dr * 0.46, -0.58);
+  // Multifunction Office Copier/Printer
+  box(printHub, 0.78, 0.96, 0.86, pbr('#94a3b8', 0.12, 0.52), 0, 0.48, 0.58);
+  box(printHub, 0.74, 0.16, 0.82, M.pvcDark, 0, 1.04, 0.58);
+  box(printHub, 0.06, 0.14, 0.28, new THREE.MeshBasicMaterial({ color: '#38bdf8' }), -0.39, 0.96, 0.42);
+  officeScene.add(printHub);
+  addCollider(10.20, 3.3, 0.50, 1.10, 0);
 
-  const cabinet = new THREE.Group();
-  cabinet.position.set(10.1, 0, 2.8);
-  box(cabinet, 0.74, 1.58, 1.05, M.darkMetal, 0, 0.79, 0);
-  for (let dr = 0; dr < 3; dr++) box(cabinet, 0.05, 0.38, 0.88, M.nickel, -0.37, 0.32 + dr * 0.47, 0);
-  officeScene.add(cabinet);
-  addCollider(10.1, 2.8, 0.48, 0.62, 0);
+  // Mobile Agile / Network Topology Whiteboard near Design Studio (Right-Mid)
+  const wbGroup = new THREE.Group();
+  wbGroup.position.set(9.85, 0, -2.55);
+  wbGroup.rotation.y = -0.52;
+  [-0.78, 0.78].forEach(lx => {
+    cyl(wbGroup, 0.035, 1.92, M.darkMetal, lx, 0.96, 0);
+    box(wbGroup, 0.08, 0.06, 0.48, M.pvcDark, lx, 0.03, 0);
+  });
+  box(wbGroup, 1.66, 1.14, 0.07, M.darkMetal, 0, 1.48, 0);
+  const wbPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 1.04), new THREE.MeshBasicMaterial({ map: Textures.whiteboardTex() }));
+  wbPlane.position.set(0, 1.48, 0.042);
+  wbGroup.add(wbPlane);
+  officeScene.add(wbGroup);
+  addCollider(9.85, -2.55, 0.88, 0.30, -0.52);
+
+  // Guest Waiting Lounge Sofas (Front-Left & Front-Right corners, cleanly out of walkways!)
+  [[-9.55, 7.25, 0.55, '#1e3a5f'], [9.55, 7.25, -0.55, '#1b4332']].forEach(([sx, sz, sry, scol]) => {
+    const sofa = new THREE.Group();
+    sofa.position.set(sx, 0, sz);
+    sofa.rotation.y = sry;
+    const fabMat = pbr(scol, 0.04, 0.86);
+    box(sofa, 1.56, 0.34, 0.74, fabMat, 0, 0.25, 0);
+    box(sofa, 1.56, 0.52, 0.16, fabMat, 0, 0.62, -0.29);
+    [-0.72, 0.72].forEach(ax => box(sofa, 0.14, 0.46, 0.74, fabMat, ax, 0.38, 0));
+    // Accent cushion + sleek walnut legs
+    box(sofa, 0.30, 0.26, 0.12, pbr('#d97706', 0.04, 0.88), -0.44, 0.54, -0.14).rotation.z = 0.16;
+    [[-0.66, -0.28], [0.66, -0.28], [-0.66, 0.28], [0.66, 0.28]].forEach(([lx, lz]) => {
+      cyl(sofa, 0.03, 0.10, M.darkMetal, lx, 0.05, lz);
+    });
+    officeScene.add(sofa);
+    addCollider(sx, sz, 0.84, 0.44, sry);
+  });
 
   const OFFICE_LAYOUT = [
     // Back Row (3 distinct rooms: Ruang Manajer, Area HRD Tengah, Ruang Server & Ops)
@@ -413,10 +594,11 @@
     const towerLed = box(g, 0.08, 0.04, 0.03, new THREE.MeshBasicMaterial({ color: '#22c55e' }), towerX, 1.60, 0.245);
 
     // Primary IPS Monitor + Optional Secondary Monitor (Dual Setup!)
+    const okMat = scrOkMats[i % scrOkMats.length];
     box(g, 1.16, 0.74, 0.08, M.pvcBlack, -0.18, 1.48, -0.24);
     cyl(g, 0.05, 0.26, M.darkMetal, -0.18, 1.04, -0.26);
     box(g, 0.40, 0.03, 0.26, M.darkMetal, -0.18, 0.95, -0.24);
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.64), scrOkMat);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.64), okMat);
     screen.position.set(-0.18, 1.48, -0.195);
     g.add(screen);
 
@@ -425,51 +607,65 @@
       m2.position.set(-0.98, 1.46, -0.06);
       m2.rotation.y = 0.42;
       box(m2, 0.78, 0.58, 0.07, M.pvcBlack, 0, 0, 0);
-      const s2 = new THREE.Mesh(new THREE.PlaneGeometry(0.70, 0.50), pbr('#172554', 0.1, 0.3, { emissive: '#1e3a8a' }));
+      const s2 = new THREE.Mesh(new THREE.PlaneGeometry(0.70, 0.50), scrOkMats[(i + 1) % scrOkMats.length]);
       s2.position.set(0, 0, 0.04);
       m2.add(s2);
       g.add(m2);
     }
 
-    // Realistic Keyboard + Mouse & Mousepad
-    box(g, 0.80, 0.036, 0.28, kbTopMat, -0.20, 0.955, 0.24);
-    box(g, 0.28, 0.012, 0.26, pbr('#0f766e', 0.05, 0.8), 0.36, 0.945, 0.24);
+    // Extended Desk Pad + Realistic Keyboard + Mouse
+    box(g, 1.46, 0.010, 0.48, pbr('#141e2e', 0.06, 0.85), -0.08, 0.942, 0.22);
+    box(g, 0.80, 0.036, 0.28, kbTopMat, -0.20, 0.958, 0.24);
+    box(g, 0.26, 0.012, 0.24, pbr('#0f766e', 0.05, 0.8), 0.36, 0.948, 0.24);
     const mouse = new THREE.Mesh(GEO.sph, M.pvcDark);
     mouse.scale.set(0.058, 0.038, 0.09);
-    mouse.position.set(0.36, 0.962, 0.24);
+    mouse.position.set(0.36, 0.966, 0.24);
     g.add(mouse);
 
     // Unique Desk Props per Workstation!
     if (cfg.prop === 'mug' || cfg.prop === 'lamp') {
       cyl(g, 0.075, 0.16, pbr(['#d97706', '#0284c7', '#be123c'][i % 3], 0.15, 0.35), -0.82, 1.02, 0.26);
     }
+    if (cfg.prop === 'lamp') {
+      // Sleek warm executive desk lamp on left return wing
+      cyl(g, 0.12, 0.04, M.darkMetal, -1.55, 0.955, 0.18);
+      cyl(g, 0.025, 0.46, M.nickel, -1.55, 1.18, 0.18);
+      const shade = cyl(g, 0.14, 0.14, pbr('#1e293b', 0.2, 0.5), -1.46, 1.42, 0.18);
+      shade.rotation.z = 0.42;
+      cyl(g, 0.09, 0.03, new THREE.MeshBasicMaterial({ color: '#fde68a' }), -1.43, 1.36, 0.18);
+    }
     if (cfg.prop === 'folders') {
       box(g, 0.36, 0.05, 0.46, pbr('#b91c1c', 0.1, 0.7), -0.86, 0.96, 0.12);
       box(g, 0.34, 0.05, 0.44, pbr('#eab308', 0.1, 0.7), -0.84, 1.01, 0.14).rotation.y = 0.12;
     }
     if (cfg.prop === 'plant') {
-      cyl(g, 0.11, 0.16, pbr('#9a4a1c', 0.1, 0.75), -0.88, 1.01, -0.18);
+      cyl(g, 0.11, 0.16, pbr('#d6cfc2', 0.08, 0.68), -0.88, 1.01, -0.18);
       const suc = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 0), pbr('#15803d', 0.05, 0.7));
       suc.position.set(-0.88, 1.15, -0.18);
       g.add(suc);
-      box(g, 0.38, 0.02, 0.28, M.pvcBlack, -0.84, 0.945, 0.24);
+      box(g, 0.38, 0.02, 0.28, M.pvcBlack, -0.84, 0.948, 0.24);
     }
     if (cfg.prop === 'printer') {
       box(g, 0.48, 0.26, 0.38, pbr('#94a3b8', 0.12, 0.5), -0.78, 1.06, -0.12);
     }
     if (cfg.prop === 'tablet' || cfg.prop === 'notes') {
-      box(g, 0.32, 0.02, 0.22, M.pvcBlack, -0.84, 0.945, 0.26);
-      box(g, 0.26, 0.022, 0.17, new THREE.MeshBasicMaterial({ color: '#0ea5e9' }), -0.84, 0.948, 0.26);
+      box(g, 0.32, 0.02, 0.22, M.pvcBlack, -0.84, 0.948, 0.26);
+      box(g, 0.26, 0.022, 0.17, new THREE.MeshBasicMaterial({ color: '#0ea5e9' }), -0.84, 0.951, 0.26);
     }
 
-    // Ergonomic Office Swivel Chair + Seated Unique Office Worker (pivots to face technician during conversation!)
+    // Ergonomic Office Swivel Chair (with Armrests & Casters) + Seated Unique Office Worker
     const chairColor = ['#1e293b', '#273549', '#312e81', '#14532d', '#3f3f46'][i % 5];
     const chairPivot = new THREE.Group();
     chairPivot.position.set(-0.14, 0, 0.96);
     g.add(chairPivot);
 
     box(chairPivot, 0.64, 0.09, 0.60, pbr(chairColor, 0.1, 0.7), 0, 0.56, 0);
-    box(chairPivot, 0.60, 0.64, 0.08, pbr(chairColor, 0.1, 0.75), 0, 0.92, 0.28);
+    box(chairPivot, 0.60, 0.66, 0.08, pbr(chairColor, 0.1, 0.75), 0, 0.93, 0.28);
+    // Ergonomic armrests
+    [-0.34, 0.34].forEach(ax => {
+      box(chairPivot, 0.05, 0.22, 0.05, M.pvcDark, ax, 0.67, 0.04);
+      box(chairPivot, 0.07, 0.04, 0.34, M.pvcBlack, ax, 0.79, 0.04);
+    });
     cyl(chairPivot, 0.045, 0.48, M.nickel, 0, 0.30, 0);
     box(chairPivot, 0.62, 0.04, 0.08, M.pvcBlack, 0, 0.06, 0);
     box(chairPivot, 0.08, 0.04, 0.62, M.pvcBlack, 0, 0.06, 0);
@@ -521,6 +717,7 @@
       chairPivot,
       group: g,
       screen,
+      okMat,
       towerLed,
       mark,
       nextWispAt: 0
@@ -806,19 +1003,19 @@
     benchState.virusMesh = builtStation.virusMesh;
     benchState.triggerReaction = builtStation.triggerReaction;
 
-    // Place loose connectors & hardware modules neatly onto the 3 ESD Mat bays
-    const loose = caseObj.bench.parts.filter(p => !p.installedIn);
-    const spacing = loose.length > 1 ? Math.min(2.35, 5.4 / (loose.length - 1)) : 0;
-    let looseIdx = 0;
+    // Place loose & installed parts in distinct ESD bays so cables NEVER cut through loose modules!
+    const totalParts = caseObj.bench.parts.length;
+    const baySlots = totalParts === 1 ? [0] : totalParts === 2 ? [-2.2, 2.2] : [-2.45, 0, 2.45];
 
-    caseObj.bench.parts.forEach(pCfg => {
+    caseObj.bench.parts.forEach((pCfg, idx) => {
       const built = createPlugModel(pCfg.kind);
       const g = built.group;
-      const matX = loose.length <= 1 ? 0 : -((loose.length - 1) * spacing) / 2 + looseIdx * spacing;
+      const matX = baySlots[idx % baySlots.length];
       const restY = pCfg.kind === 'ram' ? 0.66 : pCfg.kind === 'ssd' ? 0.14 : 0.20;
       const homePos = new THREE.Vector3(matX, restY, 1.82);
-      const anchorPos = new THREE.Vector3(matX, 0.05, 3.35);
-      if (!pCfg.installedIn) looseIdx++;
+      // Route cable anchor neatly from its own bay edge (installed cables route to far-left/right channel!)
+      const anchorX = pCfg.installedIn ? (idx % 2 === 0 ? -2.95 : 2.95) : matX;
+      const anchorPos = new THREE.Vector3(anchorX, 0.05, 3.35);
 
       const hit = new THREE.Mesh(GEO.box, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.001, depthWrite: false }));
       hit.scale.set(0.95, pCfg.kind === 'ram' ? 1.35 : 0.80, 1.0);
@@ -964,29 +1161,108 @@
     updateHUD();
   }
 
-  function showMenuCard() {
+  let menuView = 'main'; // 'main' | 'levels' | 'guide' | 'settings'
+
+  function setHudVisible(show) {
+    $('hud-bar').style.display = show ? 'flex' : 'none';
+  }
+
+  function showMainMenu() {
     clearInterval(timerId);
     closeTerminal();
     mode = 'menu';
+    menuView = 'main';
     timeLeft = 0;
     activeTicketIdx = -1;
     $('bench-tools').classList.remove('show');
     setBottomHint('');
+    setHudVisible(false);
+    updateHUD();
+
+    const charObj = Characters.LIST[chosenChar] || Characters.LIST[0];
+    const layer = $('card-layer');
+    layer.className = 'main-menu';
+    layer.innerHTML = `
+      <section class="menu-shell" role="dialog" aria-label="Menu Utama Server Down 3D">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+          <span class="tag tier-0">Three.js WebGL</span>
+          <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--muted)">10 Level | 30 Kasus IT</span>
+        </div>
+        <h1 class="menu-brand">SERVER DOWN! <span>3D</span></h1>
+        <p class="menu-tagline">Tangani tiket gangguan jaringan, pasang komponen keras ke port 3D, dan pulihkan seluruh PC kantor.</p>
+
+        <div class="menu-meta">
+          <div>
+            <div>Teknisi Aktif</div>
+            <strong>${charObj.name}</strong>
+          </div>
+          <div style="text-align:right">
+            <div>Rekor Tertinggi</div>
+            <strong style="color:var(--warn)">${best}</strong>
+          </div>
+        </div>
+
+        <nav class="menu-nav" aria-label="Navigasi menu utama">
+          <button class="primary" id="mm-play">
+            <span>Mulai Bermain (Level ${level})</span>
+            <span style="font-family:var(--font-mono);font-size:12px">PLAY</span>
+          </button>
+          <button id="mm-levels">
+            <span>Pilih Karakter & Level</span>
+            <span style="color:var(--muted);font-size:12px">1-10</span>
+          </button>
+          <button id="mm-guide">
+            <span>Panduan & Kontrol</span>
+            <span style="color:var(--muted);font-size:12px">Info</span>
+          </button>
+          <button id="mm-settings">
+            <span>Pengaturan Grafis & Suara</span>
+            <span style="color:var(--muted);font-size:12px">${highQuality ? 'Tinggi' : 'Ringan'}</span>
+          </button>
+        </nav>
+
+        <div id="mp-panel" hidden></div>
+      </section>
+    `;
+
+    $('mm-play').onclick = () => {
+      SFX.click();
+      score = 0;
+      if (room) newRound(level);
+      else startLevel();
+    };
+    $('mm-levels').onclick = () => { SFX.click(); showMenuCard(); };
+    $('mm-guide').onclick = () => { SFX.click(); showGuideCard(); };
+    $('mm-settings').onclick = () => { SFX.click(); showSettingsCard(); };
+    $('mm-play').focus();
+    renderMultiplayerPanel();
+  }
+
+  function showMenuCard() {
+    clearInterval(timerId);
+    closeTerminal();
+    mode = 'menu';
+    menuView = 'levels';
+    timeLeft = 0;
+    activeTicketIdx = -1;
+    $('bench-tools').classList.remove('show');
+    setBottomHint('');
+    setHudVisible(false);
     updateHUD();
 
     const layer = $('card-layer');
     layer.className = 'center';
     layer.innerHTML = `
-      <section class="card card-menu" role="dialog" aria-label="Menu Utama Server Down 3D">
+      <section class="card card-menu" role="dialog" aria-label="Pilih Karakter dan Level">
         <div class="card-header">
           <div>
-            <h1 class="card-title">SERVER DOWN! 3D</h1>
-            <p class="card-subtitle">Simulasi Teknisi IT Three.js: diagnosis kasus nyata, pasang konektor 3D realistis ke port perangkat, dan eksekusi perintah CLI.</p>
+            <h2 class="card-title">Pilih Karakter & Level</h2>
+            <p class="card-subtitle">Tentukan teknisi pilihan Anda dan tingkat kesulitan kasus IT.</p>
           </div>
-          <span class="tag tier-0">Three.js PBR</span>
+          <button class="ghost" id="btn-back-mm" style="min-height:36px;padding:4px 12px;font-size:12.5px">Kembali (Esc)</button>
         </div>
 
-        <div class="section-label">Pilih Karakter Teknisi</div>
+        <div class="section-label" style="margin-top:6px">Karakter Teknisi</div>
         <div class="char-grid">
           ${Characters.LIST.map((c, i) => `
             <button class="char-btn" data-char="${i}" aria-pressed="${i === chosenChar}">
@@ -996,7 +1272,7 @@
           `).join('')}
         </div>
 
-        <div class="section-label">Pilih Level Permainan</div>
+        <div class="section-label">Level Permainan</div>
         <div class="level-grid">
           ${[1,2,3,4,5,6,7,8,9,10].map(n => `
             <button class="lvl-btn" data-lvl="${n}">
@@ -1005,10 +1281,10 @@
             </button>
           `).join('')}
         </div>
-
-        <div id="mp-panel" hidden></div>
       </section>
     `;
+
+    $('btn-back-mm').onclick = () => { SFX.click(); showMainMenu(); };
 
     layer.querySelectorAll('.char-btn').forEach(btn => {
       btn.onclick = () => {
@@ -1027,8 +1303,103 @@
         else { level = n; startLevel(); }
       };
     });
+  }
 
-    renderMultiplayerPanel();
+  function showGuideCard() {
+    mode = 'menu';
+    menuView = 'guide';
+    setHudVisible(false);
+    const layer = $('card-layer');
+    layer.className = 'center';
+    layer.innerHTML = `
+      <section class="card card-menu" role="dialog" aria-label="Panduan dan Kontrol">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Panduan & Kontrol</h2>
+            <p class="card-subtitle">Alur kerja teknisi IT di ruang kantor dan meja perbaikan 3D</p>
+          </div>
+          <button class="ghost" id="btn-guide-back" style="min-height:36px;padding:4px 12px;font-size:12.5px">Kembali (Esc)</button>
+        </div>
+        <ul class="guide-list">
+          <li><strong>1. Datangi Karyawan di Kantor 3D</strong>Gunakan <span class="kbd">WASD</span> / <span class="kbd">Panah</span> atau klik langsung PC bertanda merah yang karyawannya melambai.</li>
+          <li><strong>2. Diagnosis Tiket Percakapan</strong>Baca keluhan karyawan, temuan lapangan, dan artikel referensi teknis, lalu pilih tindakan yang tepat (atau tekan <span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span>).</li>
+          <li><strong>3. Pasang & Cabut Komponen di Meja Servis 3D</strong>Seret kabel/RAM/SSD dari alas ESD langsung ke port yang cocok (atau klik komponen lalu klik port). Untuk mencabut kabel, tarik keluar dari port.</li>
+          <li><strong>4. Pintasan Cepat Keyboard</strong><span class="kbd">V</span> Ubah Kamera | <span class="kbd">Q</span>/<span class="kbd">E</span> Putar Meja Servis | <span class="kbd">F</span> Layar Penuh | <span class="kbd">Esc</span> Tutup Kartu</li>
+        </ul>
+      </section>
+    `;
+    $('btn-guide-back').onclick = () => { SFX.click(); showMainMenu(); };
+    $('btn-guide-back').focus();
+  }
+
+  function showSettingsCard() {
+    mode = 'menu';
+    menuView = 'settings';
+    setHudVisible(false);
+    const layer = $('card-layer');
+    layer.className = 'center';
+    layer.innerHTML = `
+      <section class="card card-menu" role="dialog" aria-label="Pengaturan Game">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Pengaturan</h2>
+            <p class="card-subtitle">Sesuaikan performa WebGL dan preferensi audio perangkat Anda</p>
+          </div>
+          <button class="ghost" id="btn-set-back" style="min-height:36px;padding:4px 12px;font-size:12.5px">Kembali (Esc)</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:700">Kualitas Grafis WebGL</div>
+            <div style="font-size:12px;color:var(--muted)">Ringan optimal untuk laptop; Tinggi untuk bayangan 2K & DPR tajam</div>
+          </div>
+          <button id="set-gfx">${highQuality ? 'Tinggi' : 'Ringan'}</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:700">Efek Suara Mekanik</div>
+            <div style="font-size:12px;color:var(--muted)">Bunyi klik konektor, kunci port, dan notifikasi</div>
+          </div>
+          <button id="set-sfx">${SFX.muted ? 'Mati' : 'Aktif'}</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:700">Mode Layar Penuh</div>
+            <div style="font-size:12px;color:var(--muted)">Tampilkan simulasi 3D penuh satu layar</div>
+          </div>
+          <button id="set-fs">${document.fullscreenElement ? 'Keluar' : 'Aktifkan'}</button>
+        </div>
+
+        <div class="setting-row" style="margin-bottom:0">
+          <div>
+            <div style="font-weight:700">Rekor Skor Tersimpan (${best})</div>
+            <div style="font-size:12px;color:var(--muted)">Hapus rekor skor lokal di browser ini</div>
+          </div>
+          <button class="danger" id="set-reset" ${best === 0 ? 'disabled' : ''}>Reset Rekor</button>
+        </div>
+      </section>
+    `;
+
+    $('btn-set-back').onclick = () => { SFX.click(); showMainMenu(); };
+    $('set-gfx').onclick = () => {
+      SFX.click();
+      highQuality = !highQuality;
+      try { localStorage.setItem('sd-gfx', highQuality ? 'high' : 'low'); } catch (e) {}
+      applyQuality();
+      showSettingsCard();
+    };
+    $('set-sfx').onclick = () => { SFX.toggle(); showSettingsCard(); };
+    $('set-fs').onclick = () => { SFX.click(); toggleFullscreen(); setTimeout(showSettingsCard, 150); };
+    $('set-reset').onclick = () => {
+      SFX.click();
+      best = 0;
+      try { localStorage.removeItem('sd-best'); } catch (e) {}
+      showToast('Rekor skor telah direset.', 'ok');
+      showSettingsCard();
+    };
+    $('btn-set-back').focus();
   }
 
   function startLevel() {
@@ -1055,6 +1426,7 @@
     closeTerminal();
     mode = 'office';
     activeTicketIdx = -1;
+    setHudVisible(true);
     $('card-layer').className = 'hidden';
     $('card-layer').innerHTML = '';
     $('bench-tools').classList.remove('show');
@@ -1383,8 +1755,10 @@
 
     if (st.type === 'click' && st.target === clickId) {
       if (clickId === 'virus_obj' && benchState.virusMesh) {
-        benchFX.emitSparks(benchState.virusMesh.position.clone().add(new THREE.Vector3(-0.65, 0, -1.15)), 34, 'laser');
-        benchState.virusMesh.visible = false;
+        const vp = benchState.virusMesh.position.clone().add(new THREE.Vector3(0, 1.18, 0));
+        benchFX.emitSparks(vp, 38, 'laser');
+        if (benchState.virusMesh.userData.clean) benchState.virusMesh.userData.clean();
+        else benchState.virusMesh.visible = false;
       } else {
         const target = benchState.clickables.get(clickId);
         if (target && target.obj) {
@@ -1761,6 +2135,7 @@
 
     if (k === 'escape') {
       if ($('term-drawer').classList.contains('show')) { closeTerminal(); return; }
+      if (mode === 'menu' && menuView !== 'main') { SFX.click(); showMainMenu(); return; }
       if (mode === 'ticket' || mode === 'bench') { SFX.click(); enterOfficeMode(); }
       return;
     }
@@ -1797,7 +2172,7 @@
     showToast(highQuality ? 'Grafis Tinggi aktif (Soft Shadows & High-DPR)' : 'Grafis Ringan aktif (Optimal 60 FPS di Laptop)', 'ok');
   };
   $('btn-sfx').onclick = () => SFX.toggle();
-  $('btn-menu').onclick = () => { SFX.click(); showMenuCard(); };
+  $('btn-menu').onclick = () => { SFX.click(); showMainMenu(); };
   $('btn-rot-l').onclick = () => { SFX.click(); benchState.targetYaw = Math.max(-0.58, benchState.targetYaw - 0.25); };
   $('btn-rot-r').onclick = () => { SFX.click(); benchState.targetYaw = Math.min(0.58, benchState.targetYaw + 0.25); };
   $('btn-back-office').onclick = () => { SFX.click(); enterOfficeMode(); };
@@ -2025,10 +2400,8 @@
         }
       });
 
-      if (benchState.virusMesh && benchState.virusMesh.visible) {
-        benchState.virusMesh.rotation.y = now / 620;
-        benchState.virusMesh.rotation.x = Math.sin(now / 800) * 0.22;
-        benchState.virusMesh.position.y = 2.38 + Math.sin(now / 250) * 0.08;
+      if (benchState.virusMesh && benchState.virusMesh.userData.animate) {
+        benchState.virusMesh.userData.animate(now);
       }
 
       // 1st-Person Hand Tracking + Finger Grip Curl!
@@ -2055,11 +2428,18 @@
     officeDust.update(now, dt);
     officeFX.update(dt);
 
+    // Subtle living server rack telemetry LED blink inside Data Center
+    for (let k = 0; k < serverRackLeds.length; k++) {
+      const rl = serverRackLeds[k];
+      const on = Math.sin(now * 0.0045 + rl.phase) > -0.35;
+      rl.mat.color.setHex(on ? (k % 3 === 0 ? 0x38bdf8 : 0x22c55e) : 0x1e293b);
+    }
+
     let firstFaultDesk = null;
     desks.forEach((d, i) => {
       const bad = !!pcs[i];
       const isTalkingNow = (mode === 'ticket' && activeTicketIdx === i);
-      d.screen.material = bad ? scrBadMat : scrOkMat;
+      d.screen.material = bad ? scrBadMat : d.okMat;
       d.towerLed.material.color.set(bad ? '#ef4444' : '#22c55e');
 
       // Smoothly swivel the employee's chair toward the technician during conversation, or back to desk!
@@ -2105,9 +2485,14 @@
     }
 
     if (mode === 'menu' || mode === 'result') {
-      const a = now / 9500;
-      officeCam.position.set(Math.sin(a) * 15.8, 11.4, Math.cos(a) * 15.8);
-      officeCam.lookAt(0, 0.7, 0);
+      // Smooth front-hemisphere architectural glide showcasing windows, NOC wall & glass rooms!
+      const a = now / 7500;
+      officeCam.position.set(
+        Math.sin(a) * 10.8,
+        9.4 + Math.sin(a * 0.7) * 1.0,
+        14.2 + Math.cos(a * 1.2) * 1.6
+      );
+      officeCam.lookAt(-1.4, 0.85, -0.8);
       techGroup.visible = true;
       if (activeCharRig && activeCharRig.userData.animate) activeCharRig.userData.animate(now, false);
       renderer.render(officeScene, officeCam);
@@ -2247,11 +2632,52 @@
   }
 
   /* =========================================================================
-     BOOTSTRAP
+     BOOTSTRAP & SPLASH SCREEN SEQUENCE
      ========================================================================= */
+  function runSplashScreen() {
+    const splash = $('splash-screen');
+    const fill = $('splash-fill');
+    const status = $('splash-status');
+    const skip = $('splash-skip');
+    if (!splash) { showMainMenu(); return; }
+
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(autoTimer);
+      window.removeEventListener('keydown', onSplashKey);
+      splash.classList.add('done');
+      showMainMenu();
+    };
+    const onSplashKey = e => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') finish();
+    };
+
+    const steps = [
+      [28, 'Mengompilasi refleksi studio Three.js...'],
+      [64, 'Membangun ruang kantor & karakter 3D...'],
+      [100, 'Siap dimainkan']
+    ];
+    steps.forEach(([pct, msg], idx) => {
+      setTimeout(() => {
+        if (finished) return;
+        if (fill) fill.style.width = pct + '%';
+        if (status) status.textContent = msg;
+        if (pct >= 100 && skip) skip.hidden = false;
+      }, 220 + idx * 380);
+    });
+
+    const autoTimer = setTimeout(finish, 1550);
+    window.addEventListener('keydown', onSplashKey);
+    splash.addEventListener('click', finish);
+    if (skip) skip.onclick = e => { e.stopPropagation(); finish(); };
+  }
+
   setCharacter(chosenChar);
   applyQuality();
   onResize();
-  showMenuCard();
+  setHudVisible(false);
   requestAnimationFrame(animate);
+  runSplashScreen();
 })();

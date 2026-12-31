@@ -337,9 +337,10 @@ window.SD.Textures = (() => {
     });
   }
 
-  // 8. Monitor Screen Textures (Healthy Desktop vs Faulty Alert Screen)
-  function pcScreenTex(isBad) {
-    return texFrom(isBad ? 'scr_bad' : 'scr_ok', 256, 160, null, (g, w, h) => {
+  // 8. Monitor Screen Textures (3 Healthy Workplace Interfaces vs Faulty Alert Screen)
+  function pcScreenTex(isBad, variant = 0) {
+    const key = isBad ? 'scr_bad' : ('scr_ok_' + (variant % 3));
+    return texFrom(key, 256, 160, null, (g, w, h) => {
       if (isBad) {
         const grd = g.createLinearGradient(0, 0, 0, h);
         grd.addColorStop(0, '#7f1d1d');
@@ -357,23 +358,310 @@ window.SD.Textures = (() => {
         g.fillText('TIKET SERVIS AKTIF', 24, 96);
         g.fillStyle = '#f87171';
         g.fillRect(24, 118, 130, 12);
+      } else if (variant % 3 === 0) {
+        // Dark IDE / Code Editor Screen
+        g.fillStyle = '#0f172a';
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = '#1e293b';
+        g.fillRect(0, 0, 48, h - 16);
+        g.fillRect(0, 0, w, 18);
+        g.fillStyle = '#14b8a6';
+        g.fillRect(54, 4, 52, 10);
+        const colors = ['#38bdf8', '#2dd4bf', '#f59e0b', '#a78bfa', '#94a3b8'];
+        for (let r = 0; r < 9; r++) {
+          g.fillStyle = colors[r % colors.length];
+          g.fillRect(60 + (r % 3) * 14, 28 + r * 12, 46 + ((r * 37) % 110), 6);
+        }
+        g.fillStyle = '#0b1220';
+        g.fillRect(0, h - 16, w, 16);
+        g.fillStyle = '#22c55e';
+        g.fillRect(8, h - 11, 36, 6);
+      } else if (variant % 3 === 1) {
+        // Corporate Analytics Dashboard
+        g.fillStyle = '#111b2e';
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = '#0d9488';
+        g.fillRect(0, 0, w, 20);
+        // KPI cards
+        [14, 92, 170].forEach((cx, idx) => {
+          g.fillStyle = '#1e293b';
+          g.fillRect(cx, 28, 70, 34);
+          g.fillStyle = ['#22c55e', '#38bdf8', '#f59e0b'][idx];
+          g.fillRect(cx + 8, 46, 42, 8);
+        });
+        // Bar chart area
+        g.fillStyle = '#19253c';
+        g.fillRect(14, 70, w - 28, 66);
+        for (let b = 0; b < 8; b++) {
+          const bh = 16 + ((b * 19 + 11) % 42);
+          g.fillStyle = b % 2 ? '#14b8a6' : '#38bdf8';
+          g.fillRect(26 + b * 26, 130 - bh, 16, bh);
+        }
+        g.fillStyle = '#0b1220';
+        g.fillRect(0, h - 16, w, 16);
       } else {
+        // Clean Office Spreadsheet / Workspace Portal
         const grd = g.createLinearGradient(0, 0, w, h);
-        grd.addColorStop(0, '#0f766e');
-        grd.addColorStop(1, '#1e3a8a');
+        grd.addColorStop(0, '#0f5e68');
+        grd.addColorStop(1, '#1e3a6e');
         g.fillStyle = grd;
         g.fillRect(0, 0, w, h);
-        // Clean OS window & taskbar
-        g.fillStyle = 'rgba(255,255,255,0.92)';
-        g.fillRect(34, 22, 188, 96);
-        g.fillStyle = '#14b8a6';
-        g.fillRect(34, 22, 188, 18);
-        g.fillStyle = '#22c55e';
-        g.font = 'bold 15px sans-serif';
-        g.fillText('ONLINE - NORMAL', 56, 76);
+        g.fillStyle = '#e2e8f0';
+        g.fillRect(20, 18, w - 40, 114);
+        g.fillStyle = '#0f766e';
+        g.fillRect(20, 18, w - 40, 18);
+        g.fillStyle = '#94a3b8';
+        for (let r = 0; r < 6; r++) {
+          g.fillRect(28, 44 + r * 14, 58, 7);
+          g.fillRect(94, 44 + r * 14, 64, 7);
+          g.fillStyle = r % 2 ? '#10b981' : '#3b82f6';
+          g.fillRect(166, 44 + r * 14, 58, 7);
+          g.fillStyle = '#94a3b8';
+        }
         g.fillStyle = '#0f172a';
-        g.fillRect(0, h - 18, w, 18);
+        g.fillRect(0, h - 16, w, 16);
       }
+    });
+  }
+
+  // 12. Woven Architectural Office Carpet Tile (Executive, Cubicle & Lounge Zones)
+  function officeCarpet(baseHex = '#1e2c3e', accentHex = '#2a3d54') {
+    const key = 'carpet_' + baseHex + '_' + accentHex;
+    return texFrom(key, 256, 256, { repeat: [3, 3] }, (g, w, h) => {
+      g.fillStyle = baseHex;
+      g.fillRect(0, 0, w, h);
+      // Subtle woven textile crosshatch
+      g.fillStyle = accentHex;
+      for (let y = 0; y < h; y += 8) {
+        for (let x = 0; x < w; x += 8) {
+          if (((x + y) / 8) % 2 === 0) g.fillRect(x, y, 6, 3);
+          else g.fillRect(x + 2, y + 3, 3, 4);
+        }
+      }
+      // Carpet tile seam
+      g.strokeStyle = 'rgba(0,0,0,0.22)';
+      g.lineWidth = 2;
+      g.strokeRect(1, 1, w - 2, h - 2);
+    });
+  }
+
+  // 13. Anti-Static Perforated Raised Data Center Floor
+  function raisedServerFloor() {
+    return texFrom('dc_floor', 256, 256, { repeat: [5, 4] }, (g, w, h) => {
+      g.fillStyle = '#1b2432';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#334155';
+      g.lineWidth = 4;
+      g.strokeRect(2, 2, w - 4, h - 4);
+      // Cooling perforation vent grid
+      g.fillStyle = '#0b1019';
+      for (let y = 26; y < h - 22; y += 16) {
+        for (let x = 26; x < w - 22; x += 16) {
+          g.fillRect(x, y, 7, 7);
+        }
+      }
+      // Corner lockdown screw caps
+      g.fillStyle = '#64748b';
+      [[12, 12], [w - 12, 12], [12, h - 12], [w - 12, h - 12]].forEach(([cx, cy]) => {
+        g.beginPath(); g.arc(cx, cy, 4, 0, Math.PI * 2); g.fill();
+      });
+    });
+  }
+
+  // 14. Panoramic Dusk/Twilight City Skyline Office Window
+  function windowSkyline() {
+    return texFrom('win_skyline', 512, 256, null, (g, w, h) => {
+      const sky = g.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#162844');
+      sky.addColorStop(0.55, '#2b5073');
+      sky.addColorStop(0.84, '#6d7f91');
+      sky.addColorStop(1, '#a9896c');
+      g.fillStyle = sky;
+      g.fillRect(0, 0, w, h);
+
+      // Soft horizon cloud bands
+      g.fillStyle = 'rgba(255, 224, 185, 0.14)';
+      g.fillRect(0, h * 0.66, w, 18);
+      g.fillRect(40, h * 0.56, 220, 10);
+      g.fillRect(280, h * 0.60, 190, 9);
+
+      // Distant skyline layer
+      const farTowers = [[12,96,42],[62,118,36],[110,88,48],[172,130,40],[228,105,52],[294,140,38],[346,112,48],[410,126,42],[460,94,44]];
+      g.fillStyle = '#1b2c44';
+      farTowers.forEach(([x, th, tw]) => g.fillRect(x, h - th, tw, th));
+
+      // Foreground modern glass towers with lit office windows
+      const nearTowers = [[0,76,54],[72,94,50],[146,112,56],[238,84,48],[318,104,58],[404,88,52],[466,70,46]];
+      nearTowers.forEach(([x, th, tw], idx) => {
+        g.fillStyle = '#101b2e';
+        g.fillRect(x, h - th, tw, th);
+        for (let wy = h - th + 8; wy < h - 10; wy += 11) {
+          for (let wx = x + 6; wx < x + tw - 8; wx += 9) {
+            if ((wx * 7 + wy * 3 + idx * 11) % 5 < 2) {
+              g.fillStyle = (wx + wy) % 3 === 0 ? '#fcd34d' : '#bae6fd';
+              g.fillRect(wx, wy, 5, 5);
+            }
+          }
+        }
+      });
+
+      // Subtle architectural window glass sheen
+      const sheen = g.createLinearGradient(0, 0, w * 0.6, h);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.12)');
+      sheen.addColorStop(0.45, 'rgba(255,255,255,0.02)');
+      sheen.addColorStop(1, 'rgba(255,255,255,0.08)');
+      g.fillStyle = sheen;
+      g.fillRect(0, 0, w, h);
+    });
+  }
+
+  // 15. Wide-Format IT Infrastructure NOC Wall Monitor
+  function nocDashboard() {
+    return texFrom('noc_wall', 512, 256, null, (g, w, h) => {
+      g.fillStyle = '#07111d';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#0d9488';
+      g.fillRect(0, 0, w, 38);
+      g.fillStyle = '#031e1b';
+      g.font = 'bold 20px "DM Sans", sans-serif';
+      g.fillText('IT OPERATIONS CENTER  |  LANTAI 4', 18, 26);
+
+      // Left Panel: Live Traffic Line Graph
+      g.fillStyle = '#0f1c2e';
+      g.fillRect(16, 52, 232, 118);
+      g.strokeStyle = 'rgba(148,163,184,0.16)';
+      g.lineWidth = 1;
+      for (let gy = 72; gy < 165; gy += 22) {
+        g.beginPath(); g.moveTo(22, gy); g.lineTo(240, gy); g.stroke();
+      }
+      g.strokeStyle = '#2dd4bf';
+      g.lineWidth = 3;
+      g.beginPath();
+      const pts = [138, 124, 130, 102, 114, 88, 96, 82, 104, 78, 92];
+      pts.forEach((py, idx) => {
+        const px = 24 + idx * 21;
+        if (idx === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      });
+      g.stroke();
+      g.fillStyle = '#94a3b8';
+      g.font = 'bold 12px monospace';
+      g.fillText('LAN/WAN THROUGHPUT (10 Gbps)', 24, 68);
+
+      // Right Panel: SOP & Node Health
+      g.fillStyle = '#0f1c2e';
+      g.fillRect(262, 52, 234, 118);
+      g.fillStyle = '#e2e8f0';
+      g.font = 'bold 13px monospace';
+      g.fillText('SOP PENANGANAN TIKET:', 274, 74);
+      g.fillStyle = '#99f6e4';
+      g.font = '12px monospace';
+      g.fillText('1. Diagnosis keluhan & fisik', 274, 98);
+      g.fillText('2. Pasang konektor presisi', 274, 120);
+      g.fillText('3. Verifikasi via CLI', 274, 142);
+
+      // Bottom Status Strip
+      const pills = [['CORE SWITCH', '#22c55e'], ['DHCP / DNS', '#22c55e'], ['FIREWALL', '#38bdf8'], ['SLA MONITOR', '#f59e0b']];
+      pills.forEach(([lbl, col], idx) => {
+        const bx = 16 + idx * 122;
+        g.fillStyle = '#132238';
+        g.fillRect(bx, 184, 114, 54);
+        g.fillStyle = col;
+        g.fillRect(bx, 184, 114, 6);
+        g.fillStyle = '#e2e8f0';
+        g.font = 'bold 11px monospace';
+        g.fillText(lbl, bx + 10, 212);
+        g.fillStyle = col;
+        g.font = 'bold 12px monospace';
+        g.fillText('AKTIF', bx + 10, 230);
+      });
+    });
+  }
+
+  // 16. Office Sprint / Topology Whiteboard with Sticky Notes
+  function whiteboardTex() {
+    return texFrom('whiteboard_tex', 384, 256, null, (g, w, h) => {
+      g.fillStyle = '#d9e1ea';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#64748b';
+      g.lineWidth = 8;
+      g.strokeRect(4, 4, w - 8, h - 8);
+
+      // Network Topology sketch on left
+      g.strokeStyle = '#1e293b';
+      g.lineWidth = 3;
+      g.strokeRect(32, 34, 72, 38);
+      g.strokeRect(32, 134, 72, 38);
+      g.strokeRect(148, 84, 76, 40);
+      g.beginPath();
+      g.moveTo(104, 53); g.lineTo(148, 102);
+      g.moveTo(104, 153); g.lineTo(148, 106);
+      g.stroke();
+
+      g.fillStyle = '#0f172a';
+      g.font = 'bold 13px monospace';
+      g.fillText('ROUTER', 44, 57);
+      g.fillText('SWITCH', 44, 157);
+      g.fillText('VLAN 20', 158, 108);
+
+      // Colorful sticky notes on right
+      const notes = [
+        [256, 36, '#fde047'], [312, 36, '#7dd3fc'],
+        [256, 94, '#fda4af'], [312, 94, '#86efac'],
+        [256, 152, '#fdba74'], [312, 152, '#fde047']
+      ];
+      notes.forEach(([nx, ny, col]) => {
+        g.fillStyle = col;
+        g.fillRect(nx, ny, 44, 44);
+        g.fillStyle = 'rgba(15,23,42,0.35)';
+        g.fillRect(nx + 6, ny + 12, 30, 4);
+        g.fillRect(nx + 6, ny + 22, 22, 4);
+      });
+    });
+  }
+
+  // 17. Minimalist Framed Corporate Wall Art
+  function wallArtTex(variant = 0) {
+    return texFrom('wall_art_' + variant, 256, 192, null, (g, w, h) => {
+      g.fillStyle = variant === 0 ? '#122030' : '#1b1f2e';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = variant === 0 ? '#0d9488' : '#d97706';
+      g.beginPath();
+      g.arc(92, 98, 52, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = variant === 0 ? '#f59e0b' : '#38bdf8';
+      g.fillRect(126, 46, 86, 102);
+      g.strokeStyle = '#e2e8f0';
+      g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(36, 152); g.lineTo(220, 40);
+      g.stroke();
+    });
+  }
+
+  // 18. Modern Analog Office Wall Clock
+  function wallClockTex() {
+    return texFrom('wall_clock', 128, 128, null, (g, w, h) => {
+      g.fillStyle = '#0f172a';
+      g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#e2e8f0';
+      g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#1e293b';
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        g.lineWidth = i % 3 === 0 ? 4 : 2;
+        g.beginPath();
+        g.moveTo(64 + Math.cos(a) * 40, 64 + Math.sin(a) * 40);
+        g.lineTo(64 + Math.cos(a) * 49, 64 + Math.sin(a) * 49);
+        g.stroke();
+      }
+      // Clock hands (10:10)
+      g.strokeStyle = '#0f172a'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(64, 64); g.lineTo(44, 48); g.stroke();
+      g.lineWidth = 3;
+      g.beginPath(); g.moveTo(64, 64); g.lineTo(88, 42); g.stroke();
+      g.fillStyle = '#14b8a6';
+      g.beginPath(); g.arc(64, 64, 5, 0, Math.PI * 2); g.fill();
     });
   }
 
@@ -459,6 +747,13 @@ window.SD.Textures = (() => {
     pcScreenTex,
     keyboardTex,
     panelTexture,
-    particleSprite
+    particleSprite,
+    officeCarpet,
+    raisedServerFloor,
+    windowSkyline,
+    nocDashboard,
+    whiteboardTex,
+    wallArtTex,
+    wallClockTex
   };
 })();

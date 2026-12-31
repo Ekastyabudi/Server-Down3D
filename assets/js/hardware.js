@@ -121,12 +121,12 @@ window.SD.Hardware = (() => {
     let virusMesh = null;
     let reactionFns = [];
 
-    // Studio Technician Desk Lamp on left + CLI Monitor on right
+    // Studio Technician Desk Lamp on left + CLI Monitor on right (shifted cleanly if Threat Scanner Pod is active)
     buildDeskLamp(stationGroup, -4.4, -0.8);
-    buildTerminalMonitor(stationGroup, 3.55, -1.05, addClickable);
+    buildTerminalMonitor(stationGroup, withVirus ? 4.05 : 3.55, -1.05, addClickable);
 
     const main = new THREE.Group();
-    main.position.set(-0.65, 0, -1.15);
+    main.position.set(withVirus ? -0.95 : -0.65, 0, -1.15);
     stationGroup.add(main);
 
     const metalPlateMat = new THREE.MeshStandardMaterial({
@@ -387,32 +387,107 @@ window.SD.Hardware = (() => {
       addSocket(createSocketModel({ id: 'srv_usb', label: 'Port USB Hardware Token 2FA', accepts: ['flashdisk', 'usb'], x: 0.98, y: 0.94, z: 0.79, shortTag: 'USB SEC', rimColor: '#22c55e', tagY: -0.24 }), main);
     }
 
-    // Floating Crystalline Malware / Ransomware Threat Entity
+    // Dedicated Hardware Antivirus Threat Scanner Pod + Multi-Layered 3D Cyber-Virus!
     if (withVirus) {
-      const vg = new THREE.Group();
-      vg.position.set(0, 2.38, 0.35);
-      const coreMat = pbr('#9333ea', 0.35, 0.25, { emissive: '#581c87' });
-      const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), coreMat);
-      vg.add(core);
+      const pod = new THREE.Group();
+      pod.position.set(1.92, 0, -0.58);
+      stationGroup.add(pod);
 
-      const spikeMat = pbr('#f43f5e', 0.4, 0.2, { emissive: '#881337' });
-      const coneGeo = new THREE.ConeGeometry(0.075, 0.28, 8);
-      const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1],[0.7,0.7,0],[-0.7,0.7,0],[0,0.7,0.7],[0,-0.7,-0.7]];
+      // 1. Sleek Brushed-Metal Hardware Scanner Base Dock
+      cyl(pod, 0.62, 0.12, darkChassisMat, 0, 0.06, 0);
+      cyl(pod, 0.50, 0.08, metalPlateMat, 0, 0.14, 0);
+      const lensMat = new THREE.MeshBasicMaterial({ color: '#ef4444' });
+      cyl(pod, 0.34, 0.03, lensMat, 0, 0.185, 0);
+      // Warning LED ring around scanner rim
+      const ledRingMat = new THREE.MeshBasicMaterial({ color: '#f43f5e' });
+      const rimRing = new THREE.Mesh(new THREE.TorusGeometry(0.51, 0.022, 8, 28), ledRingMat);
+      rimRing.rotation.x = Math.PI / 2;
+      rimRing.position.y = 0.175;
+      pod.add(rimRing);
+
+      // Translucent Holographic Containment Beam Cone rising from emitter lens
+      const beamMat = new THREE.MeshBasicMaterial({
+        color: '#f43f5e',
+        transparent: true,
+        opacity: 0.12,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const beamCone = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.30, 1.38, 20, 1, true), beamMat);
+      beamCone.position.y = 0.88;
+      pod.add(beamCone);
+
+      // 2. Multi-Layered 3D Malware Core Construct floating cleanly inside the scanner beam
+      const threatGroup = new THREE.Group();
+      threatGroup.position.set(0, 1.18, 0);
+      pod.add(threatGroup);
+
+      // Glowing faceted inner core
+      const coreMat = pbr('#dc2626', 0.35, 0.22, { emissive: '#991b1b' });
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 1), coreMat);
+      threatGroup.add(core);
+
+      // Outer wireframe cyber-lattice cage (counter-rotates!)
+      const cageMat = new THREE.MeshBasicMaterial({ color: '#fb7185', wireframe: true, transparent: true, opacity: 0.72 });
+      const cage = new THREE.Mesh(new THREE.IcosahedronGeometry(0.38, 0), cageMat);
+      threatGroup.add(cage);
+
+      // Two tilted orbiting corrupted data rings
+      const ringMat = new THREE.MeshBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.85 });
+      const orbit1 = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.018, 8, 28), ringMat);
+      orbit1.rotation.set(0.65, 0.3, 0);
+      threatGroup.add(orbit1);
+
+      const orbit2 = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.016, 8, 24), new THREE.MeshBasicMaterial({ color: '#e879f9', transparent: true, opacity: 0.8 }));
+      orbit2.rotation.set(-0.75, 0.5, 0.4);
+      threatGroup.add(orbit2);
+
+      // 8 Metallic Virus Spike Nodes protruding symmetrically
+      const spikeMat = pbr('#f43f5e', 0.65, 0.25, { emissive: '#881337' });
+      const coneGeo = new THREE.ConeGeometry(0.055, 0.22, 8);
+      const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1],[0.7,0.7,0],[-0.7,0.7,0]];
       const up = new THREE.Vector3(0, 1, 0);
       dirs.forEach(d => {
         const vec = new THREE.Vector3(...d).normalize();
         const sp = new THREE.Mesh(coneGeo, spikeMat);
-        sp.position.copy(vec).multiplyScalar(0.42);
+        sp.position.copy(vec).multiplyScalar(0.34);
         sp.quaternion.setFromUnitVectors(up, vec);
-        vg.add(sp);
+        threatGroup.add(sp);
       });
 
+      // Clean readable label above the scanner hologram (zero overlap with PC title!)
+      const threatTag = makeLabelSprite('MALWARE AKTIF (KLIK SCAN)', '#1f0a14', '#f43f5e');
+      threatTag.scale.set(1.75, 0.28, 1);
+      threatTag.position.set(0, 1.98, 0);
+      pod.add(threatTag);
+
+      // Generous Clickable Hitbox covering both the hologram & scanner dock
       const hit = new THREE.Mesh(GEO.box, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.001, depthWrite: false }));
-      hit.scale.set(1.15, 1.15, 1.15);
-      addClickable('virus_obj', 'Ancaman Malware / Ransomware Aktif', 'Klik untuk scan laser & bersihkan!', hit);
-      vg.add(hit);
-      main.add(vg);
-      virusMesh = vg;
+      hit.scale.set(1.25, 1.95, 1.25);
+      hit.position.set(0, 1.0, 0);
+      addClickable('virus_obj', 'Scanner Malware / Ancaman Aktif', 'Klik untuk jalankan scan & karantina!', hit);
+      pod.add(hit);
+
+      pod.userData.threatGroup = threatGroup;
+      pod.userData.animate = now => {
+        if (!threatGroup.visible) return;
+        core.rotation.y = now * 0.0016;
+        core.rotation.x = now * 0.0010;
+        cage.rotation.y = -now * 0.0012;
+        cage.rotation.z = now * 0.0008;
+        orbit1.rotation.z = now * 0.0024;
+        orbit2.rotation.z = -now * 0.0020;
+        threatGroup.position.y = 1.18 + Math.sin(now * 0.0038) * 0.07;
+      };
+      pod.userData.clean = () => {
+        threatGroup.visible = false;
+        threatTag.visible = false;
+        lensMat.color.set('#22c55e');
+        ledRingMat.color.set('#22c55e');
+        beamMat.color.set('#22c55e');
+        beamMat.opacity = 0.06;
+      };
+      virusMesh = pod;
     }
 
     return {
