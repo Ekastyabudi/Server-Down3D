@@ -52,19 +52,23 @@ window.SD.Environment = (() => {
     const hemi = new THREE.HemisphereLight(0x9fb8d6, 0x161e2c, 0.44);
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xffe1bd, 0.82);
-    sun.position.set(8.5, 14.5, 9.5);
+    const sun = new THREE.DirectionalLight(0xffe1bd, 0.84);
+    sun.position.set(14.0, 18.0, 12.0);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.bias = -0.00025;
-    sun.shadow.normalBias = 0.035;
-    sun.shadow.radius = 3.0;
+    sun.shadow.normalBias = 0.038;
+    sun.shadow.radius = 2.8;
     const sc = sun.shadow.camera;
-    sc.left = sc.bottom = -14;
-    sc.right = sc.top = 14;
+    sc.left = -22;
+    sc.right = 22;
+    sc.bottom = -16;
+    sc.top = 16;
     sc.near = 1;
-    sc.far = 38;
+    sc.far = 52;
+    sun.target.position.set(7.0, 0, 0);
     scene.add(sun);
+    scene.add(sun.target);
 
     const windowFill = new THREE.DirectionalLight(0x5ea3cc, 0.22);
     windowFill.position.set(-4, 5, -9);

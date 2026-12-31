@@ -337,90 +337,231 @@ window.SD.Textures = (() => {
     });
   }
 
-  // 8. Monitor Screen Textures (3 Healthy Workplace Interfaces vs Faulty Alert Screen)
-  function pcScreenTex(isBad, variant = 0) {
-    const key = isBad ? 'scr_bad' : ('scr_ok_' + (variant % 3));
-    return texFrom(key, 256, 160, null, (g, w, h) => {
+  // 8. Monitor Screen Textures: Distinct Per-Role Healthy Desktops & Per-Fault Error Screens!
+  function pcScreenTex(isBad, variant = 'dev') {
+    const modeKey = isBad ? ('bad_' + (typeof variant === 'string' ? variant : 'net')) : ('ok_' + variant);
+    return texFrom('scr_' + modeKey, 256, 160, null, (g, w, h) => {
       if (isBad) {
-        const grd = g.createLinearGradient(0, 0, 0, h);
-        grd.addColorStop(0, '#7f1d1d');
-        grd.addColorStop(1, '#450a0a');
-        g.fillStyle = grd;
-        g.fillRect(0, 0, w, h);
-        g.fillStyle = '#ef4444';
-        g.fillRect(16, 16, w - 32, 26);
-        g.fillStyle = '#ffffff';
-        g.font = 'bold 16px monospace';
-        g.fillText('! SYSTEM FAULT !', 36, 35);
-        g.fillStyle = '#fecaca';
-        g.font = '14px monospace';
-        g.fillText('ERR_CONNECTION / HW', 24, 72);
-        g.fillText('TIKET SERVIS AKTIF', 24, 96);
-        g.fillStyle = '#f87171';
-        g.fillRect(24, 118, 130, 12);
-      } else if (variant % 3 === 0) {
-        // Dark IDE / Code Editor Screen
-        g.fillStyle = '#0f172a';
-        g.fillRect(0, 0, w, h);
-        g.fillStyle = '#1e293b';
-        g.fillRect(0, 0, 48, h - 16);
-        g.fillRect(0, 0, w, 18);
-        g.fillStyle = '#14b8a6';
-        g.fillRect(54, 4, 52, 10);
+        const ft = typeof variant === 'string' ? variant : 'net';
+        if (ft === 'hw') {
+          // Authentic Blue Screen of Death (BSOD / Hardware / RAM / Disk Crash)
+          g.fillStyle = '#0c4a9e';
+          g.fillRect(0, 0, w, h);
+          g.fillStyle = '#f8fafc';
+          g.font = 'bold 28px sans-serif';
+          g.fillText(':(', 20, 44);
+          g.font = 'bold 12px monospace';
+          g.fillText('HARDWARE / MEMORY FAULT', 20, 72);
+          g.fillStyle = '#bfdbfe';
+          g.font = '11px monospace';
+          g.fillText('STOP CODE: MEMORY_MGMT', 20, 96);
+          g.fillText('Cek RAM / SSD / PSU PC', 20, 114);
+          g.fillStyle = '#38bdf8';
+          g.fillRect(20, 130, 112, 10);
+        } else if (ft === 'virus') {
+          // Flashing Malware / Adware Pop-up Chaos Screen
+          g.fillStyle = '#2e0824';
+          g.fillRect(0, 0, w, h);
+          [[14, 16, 148, 72, '#dc2626'], [82, 46, 158, 76, '#9333ea'], [38, 78, 168, 66, '#e11d48']].forEach(([x, y, pw, ph, col]) => {
+            g.fillStyle = '#1f1024';
+            g.fillRect(x, y, pw, ph);
+            g.fillStyle = col;
+            g.fillRect(x, y, pw, 18);
+            g.strokeStyle = '#fda4af';
+            g.lineWidth = 2;
+            g.strokeRect(x, y, pw, ph);
+          });
+          g.fillStyle = '#ffffff';
+          g.font = 'bold 13px monospace';
+          g.fillText('! MALWARE / ADWARE !', 48, 92);
+          g.fillStyle = '#fecdd3';
+          g.font = '11px monospace';
+          g.fillText('ISOLASI LAN & SCAN!', 52, 120);
+        } else if (ft === 'sec') {
+          // Cyber Security Breach / Firewall Lockout Screen
+          g.fillStyle = '#14070c';
+          g.fillRect(0, 0, w, h);
+          g.strokeStyle = '#ef4444';
+          g.lineWidth = 4;
+          g.strokeRect(8, 8, w - 16, h - 16);
+          g.fillStyle = '#991b1b';
+          g.fillRect(18, 20, w - 36, 28);
+          g.fillStyle = '#ffffff';
+          g.font = 'bold 14px monospace';
+          g.fillText('ACCESS DENIED / SOC', 42, 39);
+          g.fillStyle = '#fca5a5';
+          g.font = '11px monospace';
+          g.fillText('PORT / AUTH BLOCKED', 24, 76);
+          g.fillText('ALERT: INTRUSION LOG', 24, 98);
+          g.fillStyle = '#f59e0b';
+          g.fillRect(24, 120, 140, 10);
+        } else if (ft === 'display') {
+          // Display Signal Lost / No HDMI Standby Screen
+          g.fillStyle = '#090d14';
+          g.fillRect(0, 0, w, h);
+          // Subtle color bar glitch at top
+          ['#ef4444', '#f59e0b', '#22c55e', '#38bdf8', '#a855f7'].forEach((c, idx) => {
+            g.fillStyle = c;
+            g.fillRect(16 + idx * 44, 14, 42, 12);
+          });
+          g.strokeStyle = '#f59e0b';
+          g.lineWidth = 3;
+          g.strokeRect(36, 48, w - 72, 74);
+          g.fillStyle = '#fbbf24';
+          g.font = 'bold 15px monospace';
+          g.fillText('NO HDMI SIGNAL', 62, 82);
+          g.fillStyle = '#94a3b8';
+          g.font = '11px monospace';
+          g.fillText('CHECK VIDEO CABLE', 64, 104);
+        } else if (ft === 'print') {
+          // Printer / Spooler Queue Stuck Error
+          g.fillStyle = '#1f1712';
+          g.fillRect(0, 0, w, h);
+          g.fillStyle = '#d97706';
+          g.fillRect(16, 16, w - 32, 26);
+          g.fillStyle = '#0f172a';
+          g.font = 'bold 14px monospace';
+          g.fillText('PRINT SPOOLER ERR', 40, 34);
+          g.fillStyle = '#fde68a';
+          g.font = '12px monospace';
+          g.fillText('QUEUE STUCK: 14 DOCS', 26, 74);
+          g.fillText('USB / DRIVER OFFLINE', 26, 98);
+          g.fillStyle = '#f59e0b';
+          g.fillRect(26, 120, 124, 10);
+        } else {
+          // Network / LAN / DHCP Disconnected Screen
+          const grd = g.createLinearGradient(0, 0, 0, h);
+          grd.addColorStop(0, '#7f1d1d');
+          grd.addColorStop(1, '#3b0a0a');
+          g.fillStyle = grd;
+          g.fillRect(0, 0, w, h);
+          g.fillStyle = '#ef4444';
+          g.fillRect(16, 16, w - 32, 26);
+          g.fillStyle = '#ffffff';
+          g.font = 'bold 15px monospace';
+          g.fillText('! NETWORK DOWN !', 46, 35);
+          g.fillStyle = '#fecaca';
+          g.font = '13px monospace';
+          g.fillText('NO LINK / IP ERROR', 28, 74);
+          g.fillText('PERIKSA RJ45 / DHCP', 28, 98);
+          g.fillStyle = '#f87171';
+          g.fillRect(28, 120, 136, 10);
+        }
+        return;
+      }
+
+      // HEALTHY ROLE-TAILORED SCREENS (each department has a distinct live UI!)
+      const role = typeof variant === 'string' ? variant : ['dev', 'exec', 'finance'][variant % 3];
+      if (role === 'dev') {
+        // VS Code / Dark IDE Editor
+        g.fillStyle = '#0f172a'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#1e293b'; g.fillRect(0, 0, 44, h - 16); g.fillRect(0, 0, w, 18);
+        g.fillStyle = '#38bdf8'; g.fillRect(50, 4, 52, 10);
         const colors = ['#38bdf8', '#2dd4bf', '#f59e0b', '#a78bfa', '#94a3b8'];
         for (let r = 0; r < 9; r++) {
           g.fillStyle = colors[r % colors.length];
-          g.fillRect(60 + (r % 3) * 14, 28 + r * 12, 46 + ((r * 37) % 110), 6);
+          g.fillRect(56 + (r % 3) * 14, 28 + r * 12, 48 + ((r * 37) % 108), 6);
         }
-        g.fillStyle = '#0b1220';
-        g.fillRect(0, h - 16, w, 16);
-        g.fillStyle = '#22c55e';
-        g.fillRect(8, h - 11, 36, 6);
-      } else if (variant % 3 === 1) {
-        // Corporate Analytics Dashboard
-        g.fillStyle = '#111b2e';
-        g.fillRect(0, 0, w, h);
-        g.fillStyle = '#0d9488';
-        g.fillRect(0, 0, w, 20);
-        // KPI cards
-        [14, 92, 170].forEach((cx, idx) => {
-          g.fillStyle = '#1e293b';
-          g.fillRect(cx, 28, 70, 34);
-          g.fillStyle = ['#22c55e', '#38bdf8', '#f59e0b'][idx];
-          g.fillRect(cx + 8, 46, 42, 8);
+      } else if (role === 'video') {
+        // Non-Linear Video & Audio Timeline Editor (Multimedia Studio!)
+        g.fillStyle = '#13111c'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#1e1b2e'; g.fillRect(10, 12, 138, 68);
+        const vgrd = g.createLinearGradient(16, 18, 140, 74);
+        vgrd.addColorStop(0, '#f59e0b'); vgrd.addColorStop(1, '#db2777');
+        g.fillStyle = vgrd; g.fillRect(16, 18, 126, 56);
+        // Audio VU meter bars on right
+        g.fillStyle = '#1e1b2e'; g.fillRect(156, 12, 90, 68);
+        for (let b = 0; b < 6; b++) {
+          g.fillStyle = b > 4 ? '#ef4444' : '#22c55e';
+          g.fillRect(164 + b * 12, 24 + (b % 3) * 10, 8, 48 - (b % 3) * 10);
+        }
+        // Multi-track timeline clips below
+        const tracks = [['#38bdf8', 16, 70], ['#a855f7', 92, 110], ['#22c55e', 24, 140], ['#f59e0b', 54, 160]];
+        tracks.forEach(([c, tx, tw], idx) => {
+          g.fillStyle = c; g.fillRect(tx, 90 + idx * 14, tw, 10);
         });
-        // Bar chart area
-        g.fillStyle = '#19253c';
-        g.fillRect(14, 70, w - 28, 66);
+        g.fillStyle = '#ef4444'; g.fillRect(122, 86, 2, 62); // Playhead
+      } else if (role === 'design') {
+        // UI/UX Vector Design Canvas (Figma-like!)
+        g.fillStyle = '#18181b'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#27272a'; g.fillRect(0, 0, 38, h - 14); g.fillRect(w - 42, 0, 42, h - 14);
+        g.fillStyle = '#fafafa'; g.fillRect(62, 20, 128, 104);
+        g.fillStyle = '#ec4899'; g.beginPath(); g.arc(98, 58, 22, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#0ea5e9'; g.fillRect(114, 54, 62, 48);
+        g.fillStyle = '#f59e0b'; g.fillRect(74, 92, 48, 18);
+      } else if (role === 'finance') {
+        // Crisp Green Ledger / Accounting Spreadsheet
+        g.fillStyle = '#e2e8f0'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#15803d'; g.fillRect(0, 0, w, 24);
+        g.fillStyle = '#f8fafc'; g.font = 'bold 11px monospace'; g.fillText('LEDGER & PAJAK ERP', 12, 16);
+        g.strokeStyle = '#cbd5e1'; g.lineWidth = 1;
+        for (let r = 0; r < 8; r++) {
+          const y = 32 + r * 14;
+          g.fillStyle = r % 2 ? '#f1f5f9' : '#ffffff';
+          g.fillRect(8, y, w - 16, 13);
+          g.fillStyle = '#334155'; g.fillRect(14, y + 3, 54, 6);
+          g.fillStyle = '#0f766e'; g.fillRect(86, y + 3, 58, 6);
+          g.fillStyle = r === 2 ? '#dc2626' : '#16a34a'; g.fillRect(166, y + 3, 62, 6);
+        }
+      } else if (role === 'cyber') {
+        // Cyber Security SOC Threat Radar & Packet Logs
+        g.fillStyle = '#050b14'; g.fillRect(0, 0, w, h);
+        g.strokeStyle = '#0284c7'; g.lineWidth = 1.5;
+        [18, 34, 50].forEach(rad => {
+          g.beginPath(); g.arc(70, 74, rad, 0, Math.PI * 2); g.stroke();
+        });
+        g.strokeStyle = '#22d3ee'; g.beginPath(); g.moveTo(70, 74); g.lineTo(106, 44); g.stroke();
+        g.fillStyle = '#ef4444'; g.beginPath(); g.arc(92, 56, 4, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#22c55e'; g.beginPath(); g.arc(54, 92, 4, 0, Math.PI * 2); g.fill();
+        // Right SIEM stream
+        for (let r = 0; r < 8; r++) {
+          g.fillStyle = r === 3 ? '#f59e0b' : '#38bdf8';
+          g.fillRect(136, 18 + r * 15, 96 - (r % 3) * 18, 7);
+        }
+      } else if (role === 'ai') {
+        // AI Neural Network Graph & Loss Telemetry
+        g.fillStyle = '#0a1412'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#059669'; g.fillRect(0, 0, w, 20);
+        // Neural nodes & edges on left
+        g.strokeStyle = 'rgba(52,211,153,0.45)'; g.lineWidth = 1.5;
+        [44, 78, 112].forEach(y1 => [52, 98].forEach(y2 => {
+          g.beginPath(); g.moveTo(32, y1); g.lineTo(86, y2); g.stroke();
+        }));
+        [[32,44],[32,78],[32,112],[86,52],[86,98],[124,75]].forEach(([nx, ny]) => {
+          g.fillStyle = '#34d399'; g.beginPath(); g.arc(nx, ny, 6, 0, Math.PI * 2); g.fill();
+        });
+        // Smooth loss curve on right
+        g.strokeStyle = '#fbbf24'; g.lineWidth = 3;
+        g.beginPath(); g.moveTo(148, 40); g.quadraticCurveTo(175, 108, 240, 122); g.stroke();
+      } else if (role === 'support') {
+        // Customer Support / Kanban Ticket Queue
+        g.fillStyle = '#141729'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#6d28d9'; g.fillRect(0, 0, w, 22);
+        [14, 94, 174].forEach((cx, colIdx) => {
+          g.fillStyle = '#1f243d'; g.fillRect(cx, 30, 70, 108);
+          for (let k = 0; k < 3; k++) {
+            g.fillStyle = ['#38bdf8', '#f59e0b', '#22c55e'][(colIdx + k) % 3];
+            g.fillRect(cx + 6, 38 + k * 30, 58, 22);
+          }
+        });
+      } else {
+        // Executive BI / Corporate Analytics Dashboard
+        g.fillStyle = '#111b2e'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#0d9488'; g.fillRect(0, 0, w, 20);
+        [14, 92, 170].forEach((cx, idx) => {
+          g.fillStyle = '#1e293b'; g.fillRect(cx, 28, 70, 34);
+          g.fillStyle = ['#22c55e', '#38bdf8', '#f59e0b'][idx];
+          g.fillRect(cx + 8, 46, 44, 8);
+        });
+        g.fillStyle = '#19253c'; g.fillRect(14, 70, w - 28, 66);
         for (let b = 0; b < 8; b++) {
           const bh = 16 + ((b * 19 + 11) % 42);
           g.fillStyle = b % 2 ? '#14b8a6' : '#38bdf8';
           g.fillRect(26 + b * 26, 130 - bh, 16, bh);
         }
-        g.fillStyle = '#0b1220';
-        g.fillRect(0, h - 16, w, 16);
-      } else {
-        // Clean Office Spreadsheet / Workspace Portal
-        const grd = g.createLinearGradient(0, 0, w, h);
-        grd.addColorStop(0, '#0f5e68');
-        grd.addColorStop(1, '#1e3a6e');
-        g.fillStyle = grd;
-        g.fillRect(0, 0, w, h);
-        g.fillStyle = '#e2e8f0';
-        g.fillRect(20, 18, w - 40, 114);
-        g.fillStyle = '#0f766e';
-        g.fillRect(20, 18, w - 40, 18);
-        g.fillStyle = '#94a3b8';
-        for (let r = 0; r < 6; r++) {
-          g.fillRect(28, 44 + r * 14, 58, 7);
-          g.fillRect(94, 44 + r * 14, 64, 7);
-          g.fillStyle = r % 2 ? '#10b981' : '#3b82f6';
-          g.fillRect(166, 44 + r * 14, 58, 7);
-          g.fillStyle = '#94a3b8';
-        }
-        g.fillStyle = '#0f172a';
-        g.fillRect(0, h - 16, w, 16);
       }
+      g.fillStyle = '#0b1220';
+      g.fillRect(0, h - 14, w, 14);
     });
   }
 
@@ -665,6 +806,113 @@ window.SD.Textures = (() => {
     });
   }
 
+  // 19. Warm Architectural Light-Oak Wood Plank Floor (for Adjacent Creative & Business Wing)
+  function oakPlankFloor() {
+    const map = texFrom('oak_floor_map', 512, 512, { repeat: [4, 5] }, (g, w, h) => {
+      g.fillStyle = '#5c4632';
+      g.fillRect(0, 0, w, h);
+      const rows = 8;
+      const rh = h / rows;
+      for (let r = 0; r < rows; r++) {
+        const offset = (r % 2) * 128;
+        for (let c = -1; c < 3; c++) {
+          const px = c * 256 + offset;
+          const py = r * rh;
+          const shades = ['#7a5e44', '#6f543c', '#826549', '#684e37'];
+          g.fillStyle = shades[(r * 3 + c + 4) % shades.length];
+          g.fillRect(px + 2, py + 2, 252, rh - 4);
+          // Subtle natural grain streaks
+          g.fillStyle = 'rgba(30, 18, 8, 0.10)';
+          for (let k = 0; k < 6; k++) {
+            g.fillRect(px + 12 + ((k * 43) % 190), py + 8 + ((k * 11) % (rh - 16)), 48, 2);
+          }
+          g.fillStyle = 'rgba(255, 232, 200, 0.05)';
+          g.fillRect(px + 2, py + 2, 252, 3);
+        }
+      }
+    });
+    const bump = texFrom('oak_floor_bump', 256, 256, { repeat: [4, 5] }, (g, w, h) => {
+      g.fillStyle = '#b0b0b0';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#383838';
+      for (let r = 0; r < 8; r++) g.fillRect(0, r * 32, w, 2);
+    });
+    return { map, bump };
+  }
+
+  // 20. Conference Room Smart TV Presentation Slide
+  function meetingSlideTex() {
+    return texFrom('meeting_slide', 512, 288, null, (g, w, h) => {
+      g.fillStyle = '#0c1626';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#d97706';
+      g.fillRect(0, 0, w, 40);
+      g.fillStyle = '#111827';
+      g.font = 'bold 20px "DM Sans", sans-serif';
+      g.fillText('STRATEGI BISNIS & ROADMAP Q4', 18, 27);
+
+      // Left Donut KPI Chart
+      g.fillStyle = '#142238';
+      g.fillRect(18, 56, 176, 162);
+      g.lineWidth = 18;
+      g.strokeStyle = '#14b8a6';
+      g.beginPath(); g.arc(106, 136, 44, -Math.PI / 2, Math.PI * 0.9); g.stroke();
+      g.strokeStyle = '#f59e0b';
+      g.beginPath(); g.arc(106, 136, 44, Math.PI * 0.9, Math.PI * 1.45); g.stroke();
+      g.strokeStyle = '#38bdf8';
+      g.beginPath(); g.arc(106, 136, 44, Math.PI * 1.45, Math.PI * 1.5); g.stroke();
+      g.fillStyle = '#f8fafc';
+      g.font = 'bold 20px monospace';
+      g.fillText('84%', 88, 143);
+
+      // Right Quarterly Growth Bar Chart
+      g.fillStyle = '#142238';
+      g.fillRect(210, 56, 284, 162);
+      g.fillStyle = '#94a3b8';
+      g.font = 'bold 13px monospace';
+      g.fillText('TARGET PERTUMBUHAN DIVISI', 226, 78);
+      const bars = [[44, '#38bdf8'], [66, '#14b8a6'], [82, '#22c55e'], [104, '#f59e0b'], [118, '#2dd4bf']];
+      bars.forEach(([bh, col], i) => {
+        g.fillStyle = col;
+        g.fillRect(232 + i * 50, 204 - bh, 32, bh);
+      });
+
+      // Bottom Agenda Bar
+      g.fillStyle = '#132036';
+      g.fillRect(18, 232, w - 36, 40);
+      g.fillStyle = '#e2e8f0';
+      g.font = 'bold 13px monospace';
+      g.fillText('AGENDA:  [1] Ekspansi Infrastruktur   [2] Peluncuran Produk   [3] Audit SLA', 30, 257);
+    });
+  }
+
+  // 21. Illuminated Snack & Beverage Vending Machine Front
+  function vendingTex() {
+    return texFrom('vending_front', 256, 384, null, (g, w, h) => {
+      g.fillStyle = '#111827';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#1e293b';
+      g.fillRect(16, 18, 168, 272);
+      const colors = ['#ef4444', '#38bdf8', '#22c55e', '#f59e0b', '#a78bfa', '#ec4899'];
+      for (let row = 0; row < 5; row++) {
+        const y = 34 + row * 50;
+        g.fillStyle = '#334155';
+        g.fillRect(20, y + 34, 160, 5);
+        for (let col = 0; col < 5; col++) {
+          g.fillStyle = colors[(row * 3 + col) % colors.length];
+          g.fillRect(26 + col * 30, y + 6, 20, 26);
+        }
+      }
+      // Keypad & dispenser slot
+      g.fillStyle = '#0ea5e9';
+      g.fillRect(196, 86, 44, 34);
+      g.fillStyle = '#475569';
+      g.fillRect(196, 134, 44, 62);
+      g.fillStyle = '#090d16';
+      g.fillRect(24, 312, 160, 48);
+    });
+  }
+
   // 9. Keyboard Keycap Matrix Texture (1 draw call instead of 45!)
   function keyboardTex() {
     return texFrom('kb_tex', 512, 192, null, (g, w, h) => {
@@ -736,6 +984,146 @@ window.SD.Textures = (() => {
     });
   }
 
+  // 22. Floor 2 West: Obsidian Cyber-Ops Tech Grid Floor (Divisi Cyber Security SOC)
+  function cyberFloor() {
+    const map = texFrom('cyber_floor_map', 512, 512, { repeat: [6, 5] }, (g, w, h) => {
+      g.fillStyle = '#0e1522';
+      g.fillRect(0, 0, w, h);
+      const s = 128;
+      for (let y = 0; y < 4; y++) {
+        for (let x = 0; x < 4; x++) {
+          g.fillStyle = (x + y) % 2 === 0 ? '#141e30' : '#182438';
+          g.fillRect(x * s + 3, y * s + 3, s - 6, s - 6);
+          g.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+          g.lineWidth = 2;
+          g.strokeRect(x * s + 6, y * s + 6, s - 12, s - 12);
+          g.fillStyle = 'rgba(56, 189, 248, 0.20)';
+          g.fillRect(x * s + 10, y * s + 10, 6, 6);
+        }
+      }
+    });
+    const bump = texFrom('cyber_floor_bump', 256, 256, { repeat: [6, 5] }, (g, w, h) => {
+      g.fillStyle = '#303030'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#cccccc';
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) g.fillRect(x * 64 + 2, y * 64 + 2, 60, 60);
+    });
+    return { map, bump };
+  }
+
+  // 23. Floor 2 East: Warm Ivory Marble & Brass Inlay Floor (Divisi Riset AI & Suite Direksi)
+  function marbleFloor() {
+    const map = texFrom('marble_floor_map', 512, 512, { repeat: [4, 5] }, (g, w, h) => {
+      g.fillStyle = '#9e8f77';
+      g.fillRect(0, 0, w, h);
+      const s = 128;
+      for (let y = 0; y < 4; y++) {
+        for (let x = 0; x < 4; x++) {
+          const grd = g.createLinearGradient(x * s, y * s, (x + 1) * s, (y + 1) * s);
+          grd.addColorStop(0, (x + y) % 2 === 0 ? '#a89f91' : '#b2a99b');
+          grd.addColorStop(1, (x + y) % 2 === 0 ? '#978e80' : '#a29889');
+          g.fillStyle = grd;
+          g.fillRect(x * s + 3, y * s + 3, s - 6, s - 6);
+          // Subtle organic marble veins
+          g.strokeStyle = 'rgba(72, 64, 54, 0.14)';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(x * s + 10, y * s + 22 + ((x * 29) % 45));
+          g.quadraticCurveTo(x * s + 64, y * s + 70, x * s + 116, y * s + 36 + ((y * 31) % 50));
+          g.stroke();
+        }
+      }
+    });
+    const bump = texFrom('marble_floor_bump', 256, 256, { repeat: [4, 5] }, (g, w, h) => {
+      g.fillStyle = '#404040'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#dcdcdc';
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) g.fillRect(x * 64 + 2, y * 64 + 2, 60, 60);
+    });
+    return { map, bump };
+  }
+
+  // 24. High-Altitude Night Metropolis Skyline Window (Floor 2)
+  function nightSkyline() {
+    return texFrom('win_night_skyline', 512, 256, null, (g, w, h) => {
+      const sky = g.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#070c1b');
+      sky.addColorStop(0.62, '#132347');
+      sky.addColorStop(1, '#263f6b');
+      g.fillStyle = sky; g.fillRect(0, 0, w, h);
+      // Subtle stars
+      g.fillStyle = 'rgba(226, 232, 240, 0.65)';
+      for (let s = 0; s < 32; s++) g.fillRect((s * 73) % w, (s * 29) % 105, 2, 2);
+      // High-rise city skyline silhouettes with cyan/gold lights
+      const towers = [[4,108,52],[68,142,46],[126,96,56],[194,158,48],[254,124,54],[320,166,46],[378,118,52],[442,136,64]];
+      towers.forEach(([x, th, tw], idx) => {
+        g.fillStyle = '#0a1224';
+        g.fillRect(x, h - th, tw, th);
+        for (let wy = h - th + 8; wy < h - 8; wy += 10) {
+          for (let wx = x + 6; wx < x + tw - 8; wx += 9) {
+            if ((wx * 5 + wy * 3 + idx * 7) % 4 === 0) {
+              g.fillStyle = (wx + wy) % 3 === 0 ? '#38bdf8' : '#fde047';
+              g.fillRect(wx, wy, 4, 4);
+            }
+          }
+        }
+      });
+    });
+  }
+
+  // 25. Wide-Format Cyber Security SOC Global Threat Wall Display (Floor 2 West)
+  function socMapTex() {
+    return texFrom('soc_wall', 512, 256, null, (g, w, h) => {
+      g.fillStyle = '#040914'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#0284c7'; g.fillRect(0, 0, w, 36);
+      g.fillStyle = '#f8fafc'; g.font = 'bold 18px "DM Sans", sans-serif';
+      g.fillText('CYBER DEFENSE SOC  |  LANTAI 2', 16, 24);
+      // Stylized global map & threat arcs
+      g.fillStyle = '#0c1b33'; g.fillRect(16, 48, 304, 152);
+      g.fillStyle = '#1e3a5f';
+      [[42,76,68,42],[136,68,84,56],[228,82,66,46],[86,128,44,44],[244,136,48,34]].forEach(([x,y,rw,rh]) => g.fillRect(x,y,rw,rh));
+      g.strokeStyle = '#ef4444'; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(74, 96); g.quadraticCurveTo(160, 44, 256, 102); g.stroke();
+      g.strokeStyle = '#38bdf8';
+      g.beginPath(); g.moveTo(174, 92); g.quadraticCurveTo(210, 148, 266, 148); g.stroke();
+      // Right SIEM Alert Feed
+      g.fillStyle = '#0c1b33'; g.fillRect(332, 48, 164, 152);
+      g.fillStyle = '#38bdf8'; g.font = 'bold 12px monospace'; g.fillText('SIEM LIVE ALERTS', 342, 68);
+      [['FIREWALL: ACTIVE', '#22c55e'], ['IDS/IPS: ARMED', '#22c55e'], ['ZERO-TRUST: ON', '#38bdf8'], ['ANOMALY: 2 WARN', '#f59e0b']].forEach(([t, c], i) => {
+        g.fillStyle = c; g.fillText(t, 342, 96 + i * 26);
+      });
+      g.fillStyle = '#0f172a'; g.fillRect(16, 212, w - 32, 30);
+      g.fillStyle = '#94a3b8'; g.font = '12px monospace';
+      g.fillText('THREAT LEVEL: ELEVATED  |  ALL SOC WORKSTATIONS ENCRYPTED', 28, 232);
+    });
+  }
+
+  // 26. AI Research & Executive Telemetry Wall Display (Floor 2 East)
+  function aiClusterTex() {
+    return texFrom('ai_wall', 512, 256, null, (g, w, h) => {
+      g.fillStyle = '#081410'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#059669'; g.fillRect(0, 0, w, 36);
+      g.fillStyle = '#022c22'; g.font = 'bold 18px "DM Sans", sans-serif';
+      g.fillText('AI RESEARCH LAB & GPU CLUSTER  |  LT. 2', 16, 24);
+      // Training loss & accuracy curve
+      g.fillStyle = '#0d221c'; g.fillRect(16, 48, 250, 150);
+      g.strokeStyle = '#34d399'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(28, 176); g.quadraticCurveTo(118, 92, 252, 68); g.stroke();
+      g.strokeStyle = '#fbbf24'; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(28, 72); g.quadraticCurveTo(126, 146, 252, 168); g.stroke();
+      g.fillStyle = '#a7f3d0'; g.font = 'bold 12px monospace'; g.fillText('EPOCH 128 | ACC 98.4%', 28, 66);
+      // GPU Rack thermal cards
+      g.fillStyle = '#0d221c'; g.fillRect(280, 48, 216, 150);
+      g.fillStyle = '#fde68a'; g.fillText('CLUSTER H100 NODES', 294, 70);
+      for (let n = 0; n < 4; n++) {
+        g.fillStyle = '#14332a'; g.fillRect(292, 82 + n * 28, 192, 20);
+        g.fillStyle = n === 2 ? '#f59e0b' : '#10b981';
+        g.fillRect(292, 82 + n * 28, 140 + (n % 2) * 32, 20);
+      }
+      g.fillStyle = '#0b1e18'; g.fillRect(16, 212, w - 32, 30);
+      g.fillStyle = '#6ee7b7'; g.font = '12px monospace';
+      g.fillText('VRAM POOL: 512 GB  |  LIQUID COOLING: 38 C  |  NVME RAID: OK', 28, 232);
+    });
+  }
+
   return {
     officeFloor,
     workbenchWood,
@@ -754,6 +1142,14 @@ window.SD.Textures = (() => {
     nocDashboard,
     whiteboardTex,
     wallArtTex,
-    wallClockTex
+    wallClockTex,
+    oakPlankFloor,
+    meetingSlideTex,
+    vendingTex,
+    cyberFloor,
+    marbleFloor,
+    nightSkyline,
+    socMapTex,
+    aiClusterTex
   };
 })();

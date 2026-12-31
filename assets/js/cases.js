@@ -30,7 +30,10 @@ window.SD.Cases = (() => {
     'Hitung blok /26': [/^64$/, '64'],
     'Hitung host': [/^30$/, '30'],
     'Cek log Nginx': [/^(sudo )?(tail|cat|less)( -\w+( \d+)?)* \/var\/log\/nginx\/error\.log$/, 'tail /var/log/nginx/error.log'],
-    'Start PHP-FPM': [/^(sudo )?systemctl (re)?start php[\d.]*-fpm$/, 'sudo systemctl start php-fpm']
+    'Start PHP-FPM': [/^(sudo )?systemctl (re)?start php[\d.]*-fpm$/, 'sudo systemctl start php-fpm'],
+    'Cek GPU AI': [/^nvidia-smi$/, 'nvidia-smi'],
+    'Flush ARP': [/^(sudo )?ip -s -s neigh flush all$|^arp -d \*$/, 'arp -d *'],
+    'Restart Audio': [/^net stop audiosrv$|^net start audiosrv$|^mmsys\.cpl$/, 'mmsys.cpl']
   };
 
   const DATA = [
@@ -232,6 +235,70 @@ window.SD.Cases = (() => {
             { type: 'click', target: 'btn_pc_test', title: 'Verifikasi Tegangan Standby PSU', hint: 'Klik tombol UJI STATUS pada panel PC.' }
           ]
         }
+      },
+      {
+        divGroup: 'creative',
+        screenFault: 'display',
+        keluhan: 'Monitor color-grading studio & audio interface tidak keluar sinyal saat edit video 4K!',
+        temuan: 'Kabel HDMI 4K tercabut dari port monitor dan jack 3.5mm audio studio belum terhubung.',
+        opsi: ['Pasang kabel HDMI ke monitor lalu hubungkan jack audio 3.5mm dan cek input sumber', 'Ganti kartu LAN RJ45', 'Format ulang partisi video mentah'],
+        why: 'Workstation editing membutuhkan sinyal video HDMI digital sekaligus jalur audio analog 3.5mm ke monitor studio.',
+        artikel: 'Monitor produksi multimedia memakai koneksi HDMI berbandwidth tinggi untuk kedalaman warna 10-bit, serta jack TRS 3.5mm berlapis emas untuk sinyal audio stereo bebas derau ke speaker studio.',
+        bench: {
+          station: 'monitor_rear',
+          parts: [
+            { id: 'hdmi_4k', kind: 'hdmi', label: 'Kabel HDMI 4K Studio' },
+            { id: 'lan_extra', kind: 'rj45', label: 'Kabel LAN Cadangan' }
+          ],
+          steps: [
+            { type: 'click', target: 'btn_mon_led', title: 'Periksa Indikator Sinyal Monitor Studio', hint: 'Klik tombol CEK LED di panel belakang monitor.' },
+            { type: 'plug', part: 'hdmi_4k', socket: 'hdmi', title: 'Pasang Kabel HDMI 4K Studio', hint: 'Seret Kabel HDMI 4K ke Port HDMI-1 monitor hingga terkunci.' },
+            { type: 'click', target: 'btn_mon_input', title: 'Sinkronkan Sumber Input 4K', hint: 'Klik tombol INPUT SRC pada monitor.' }
+          ]
+        }
+      },
+      {
+        divGroup: 'cyber',
+        screenFault: 'sec',
+        keluhan: 'Sensor SIEM SOC mendeteksi koneksi mencurigakan keluar dari workstation analis!',
+        temuan: 'Trojan dropper aktif mencoba menghubungi server luar; kabel LAN harus segera diisolasi sebelum pemindaian.',
+        opsi: ['Cabut kabel LAN untuk isolasi insiden, scan & karantina malware, lalu hapus aplikasinya', 'Matikan monitor saja', 'Tambahkan printer jaringan baru'],
+        why: 'Prosedur SOC Incident Response mewajibkan isolasi jaringan fisik terlebih dahulu agar eksfiltrasi data berhenti seketika.',
+        artikel: 'Dalam kerangka kerja NIST Incident Response (Containment -> Eradication -> Recovery), pemutusan koneksi jaringan adalah langkah pertama mencegah penyebaran lateral malware di jaringan perusahaan.',
+        bench: {
+          station: 'pc_rear',
+          virusOnStation: true,
+          parts: [
+            { id: 'lan_soc', kind: 'rj45', label: 'Kabel LAN SOC Terinfeksi', installedIn: 'lan' },
+            { id: 'usb_token', kind: 'flashdisk', label: 'Token Audit SOC' }
+          ],
+          steps: [
+            { type: 'unplug', part: 'lan_soc', socket: 'lan', title: 'Isolasi Workstation (Cabut Kabel LAN)', hint: 'Tarik keluar Kabel LAN SOC dari Port LAN RJ45 belakang PC.' },
+            { type: 'click', target: 'virus_obj', title: 'Karantina Trojan di Scanner SOC', hint: 'Klik hologram malware di Scanner Antivirus (samping kanan PC).' },
+            { type: 'cmd', cmdKey: 'Hapus aplikasi', title: 'Hapus Dropper via appwiz.cpl', hint: 'Ketik appwiz.cpl di Terminal CLI untuk membersihkan program asing.' }
+          ]
+        }
+      },
+      {
+        divGroup: 'rnd',
+        screenFault: 'hw',
+        keluhan: 'Node pelatihan model AI mendadak berhenti (Out-of-Memory) dan dataset gagal dibaca!',
+        temuan: 'Slot memori DDR4 tambahan masih kosong dan SSD NVMe/SATA dataset belum terpasang di motherboard.',
+        opsi: ['Pasang modul RAM DDR4 ke slot DIMM, pasang SSD dataset ke bay SATA, lalu uji POST', 'Ganti kabel audio speaker', 'Bersihkan cache browser saja'],
+        why: 'Beban kerja pelatihan AI membutuhkan kapasitas RAM sistem memadai serta media penyimpanan cepat untuk memuat batch dataset.',
+        artikel: 'Stabilitas workstation riset AI bergantung pada pemasangan presisi RAM DDR4 hingga klip pengunci tertutup sempurna dan koneksi data SATA/NVMe yang kuat.',
+        bench: {
+          station: 'pc_open',
+          parts: [
+            { id: 'ram_ai', kind: 'ram', label: 'RAM DDR4 ECC 32GB' },
+            { id: 'ssd_ai', kind: 'ssd', label: 'SSD Dataset AI 2TB' }
+          ],
+          steps: [
+            { type: 'plug', part: 'ram_ai', socket: 'ram', title: 'Pasang RAM 32GB ke Slot DIMM', hint: 'Seret RAM DDR4 ECC 32GB ke Slot DIMM sampai klip putih mengunci.' },
+            { type: 'plug', part: 'ssd_ai', socket: 'sata', title: 'Pasang SSD Dataset ke Bay SATA', hint: 'Seret SSD Dataset AI ke Bay SATA 6Gbps pada motherboard.' },
+            { type: 'cmd', cmdKey: 'Cek GPU AI', title: 'Verifikasi Node AI (nvidia-smi)', hint: 'Ketik nvidia-smi di Terminal CLI untuk memastikan node GPU/memori siap.' }
+          ]
+        }
       }
     ],
 
@@ -421,6 +488,68 @@ window.SD.Cases = (() => {
             { type: 'click', target: 'btn_srv_console', title: 'Aktifkan Kebijakan Wajib 2FA', hint: 'Klik tombol ADMIN LOG pada Rak Server.' }
           ]
         }
+      },
+      {
+        divGroup: 'creative',
+        screenFault: 'print',
+        keluhan: 'Faktur pajak & laporan keuangan divisi Akuntansi macet total di antrean printer!',
+        temuan: 'Layanan Print Spooler hang dengan 14 dokumen tertahan dan kabel USB data printer longgar.',
+        opsi: ['Pasang kabel USB printer, hentikan layanan spooler, lalu nyalakan ulang spooler', 'Ganti kabel HDMI monitor', 'Cabut kabel daya server utama'],
+        why: 'Menghentikan dan memulai ulang Print Spooler membersihkan berkas antrean korup setelah koneksi fisik USB dipastikan stabil.',
+        artikel: 'Perintah "net stop spooler" dan "net start spooler" di Windows me-reset subsistem antrean cetak tanpa perlu me-restart seluruh komputer Akuntansi.',
+        bench: {
+          station: 'printer_unit',
+          parts: [
+            { id: 'usb_tax', kind: 'usb', label: 'Kabel USB Data Printer Pajak' },
+            { id: 'lan_extra', kind: 'rj45', label: 'Kabel LAN Cadangan' }
+          ],
+          steps: [
+            { type: 'plug', part: 'usb_tax', socket: 'usb_p', title: 'Pasang Kabel USB ke Port Printer', hint: 'Seret Kabel USB Data ke port USB Printer.' },
+            { type: 'cmd', cmdKey: 'net stop spooler', title: 'Hentikan Print Spooler', hint: 'Ketik net stop spooler di Terminal CLI.' },
+            { type: 'cmd', cmdKey: 'net start spooler', title: 'Jalankan Ulang Print Spooler', hint: 'Ketik net start spooler di Terminal CLI.' }
+          ]
+        }
+      },
+      {
+        divGroup: 'cyber',
+        screenFault: 'sec',
+        keluhan: 'Tim DevSecOps tidak bisa masuk ke bastion server keamanan (SSH Port 22 terblokir)!',
+        temuan: 'Aturan firewall UFW pada node keamanan baru belum menambahkan whitelist untuk port 22/tcp.',
+        opsi: ['Periksa aturan UFW aktif, izinkan port 22/tcp secara spesifik, lalu cek log konsol', 'Matikan firewall di seluruh perusahaan', 'Cabut seluruh kabel switch'],
+        why: 'Prinsip Zero-Trust & Least Privilege hanya membuka port administrasi terenkripsi (SSH 22/tcp) tanpa menonaktifkan proteksi firewall.',
+        artikel: 'Firewall UFW memblokir semua koneksi masuk secara default. Menambahkan aturan spesifik "sudo ufw allow 22/tcp" menjaga permukaan serangan tetap minimal.',
+        bench: {
+          station: 'server_rack',
+          parts: [
+            { id: 'srv_sec_lan', kind: 'rj45', label: 'Kabel LAN Bastion SOC', installedIn: 'srv_lan' }
+          ],
+          steps: [
+            { type: 'cmd', cmdKey: 'Cek status ufw', title: 'Audit Aturan UFW (ufw status)', hint: 'Ketik sudo ufw status di Terminal CLI.' },
+            { type: 'cmd', cmdKey: 'Izinkan SSH', title: 'Buka Port 22/tcp (ufw allow)', hint: 'Ketik sudo ufw allow 22/tcp di Terminal CLI.' },
+            { type: 'click', target: 'btn_srv_console', title: 'Verifikasi Login Bastion SOC', hint: 'Klik tombol ADMIN LOG pada Rak Server.' }
+          ]
+        }
+      },
+      {
+        divGroup: 'rnd',
+        screenFault: 'hw',
+        keluhan: 'Server GPU Riset AI penuh 100% saat menyimpan checkpoint model terbaru!',
+        temuan: 'Partisi root kehabisan ruang akibat log & checkpoint; tersedia slot SATA kosong untuk SSD NVMe/Enterprise tambahan.',
+        opsi: ['Cek pemakaian disk (df -h), pasang SSD checkpoint ke bay SATA, lalu aktifkan volume baru', 'Hapus sistem operasi Linux', 'Ganti mouse wireless peneliti'],
+        why: 'Memindahkan penyimpanan checkpoint AI ke drive SATA/SSD terdedikasi mencegah partisi sistem utama terkunci.',
+        artikel: 'Perintah "df -h" memperlihatkan kapasitas terpakai tiap mount point agar engineer dapat memasang drive penyimpanan baru secara tepat sasaran.',
+        bench: {
+          station: 'pc_open',
+          parts: [
+            { id: 'ssd_ckpt', kind: 'ssd', label: 'SSD Checkpoint AI 4TB' },
+            { id: 'ram_ok', kind: 'ram', label: 'RAM DDR4 ECC (Terpasang)', installedIn: 'ram' }
+          ],
+          steps: [
+            { type: 'cmd', cmdKey: 'Cek ruang disk', title: 'Periksa Kapasitas Disk (df -h)', hint: 'Ketik df -h di Terminal CLI.' },
+            { type: 'plug', part: 'ssd_ckpt', socket: 'sata', title: 'Pasang SSD Checkpoint ke Bay SATA', hint: 'Seret SSD Checkpoint AI ke slot SATA 6Gbps.' },
+            { type: 'click', target: 'btn_pc_power', title: 'Mount Volume & Uji Stabilitas Node', hint: 'Klik tombol POWER ON pada motherboard.' }
+          ]
+        }
       }
     ],
 
@@ -608,14 +737,100 @@ window.SD.Cases = (() => {
             { type: 'click', target: 'btn_srv_map', title: 'Setel Kepemilikan www-data pada Storage', hint: 'Klik tombol STORAGE pada Rak Server.' }
           ]
         }
+      },
+      {
+        divGroup: 'cyber',
+        screenFault: 'sec',
+        keluhan: 'Serangan Ransomware terdeteksi mengenkripsi repositori riset di node SOC!',
+        temuan: 'Proses enkripsi aktif di memori & trafik C2 mengalir melalui port manajemen eth0.',
+        opsi: ['Cabut kabel eth0 untuk isolasi total, hentikan proses ransomware, lalu audit log keamanan', 'Restart komputer lalu bayar tebusan', 'Tukar kabel monitor HDMI'],
+        why: 'Isolasi fisik port manajemen eth0 menghentikan penyebaran ransomware ke segmen server lain sebelum proses dihentikan.',
+        artikel: 'Respons insiden ransomware prioritas tinggi selalu memutus akses jaringan server terlebih dahulu, menghentikan proses berbahaya, dan mengaudit log forensik sebelum pemulihan backup.',
+        bench: {
+          station: 'server_rack',
+          virusOnStation: true,
+          parts: [
+            { id: 'srv_eth0', kind: 'rj45', label: 'Kabel ETH0 Terinfeksi', installedIn: 'srv_lan' },
+            { id: 'usb_forensic', kind: 'flashdisk', label: 'Token Forensik SOC' }
+          ],
+          steps: [
+            { type: 'unplug', part: 'srv_eth0', socket: 'srv_lan', title: 'Cabut Kabel ETH0 (Isolasi Total)', hint: 'Tarik keluar Kabel ETH0 dari port LAN Rak Server.' },
+            { type: 'click', target: 'virus_obj', title: 'Hentikan Enkripsi Ransomware', hint: 'Klik hologram ransomware di Scanner Antivirus (samping kanan Server).' },
+            { type: 'plug', part: 'usb_forensic', socket: 'srv_usb', title: 'Pasang Token Forensik 2FA', hint: 'Seret Token Forensik ke port USB SEC Rak Server.' }
+          ]
+        }
+      },
+      {
+        divGroup: 'rnd',
+        screenFault: 'net',
+        keluhan: 'Video conference Direksi & akses dashboard cloud AI terputus (DNS & IP konflik)!',
+        temuan: 'Cache DNS kadaluarsa dan workstation Direksi menerima lease IP usang dari router.',
+        opsi: ['Flush cache DNS (ipconfig /flushdns), perbarui IP (ipconfig /renew), lalu cek koneksi', 'Bongkar monitor OLED Direksi', 'Matikan AC ruangan'],
+        why: 'Membersihkan cache DNS dan meminta lease IP baru dari DHCP Server memulihkan resolusi domain layanan cloud rapat Direksi.',
+        artikel: 'Kombinasi perintah "ipconfig /flushdns" dan "ipconfig /renew" membersihkan entri DNS basi sekaligus memperbarui konfigurasi IPv4 dari DHCP.',
+        bench: {
+          station: 'router_unit',
+          parts: [
+            { id: 'lan_dir', kind: 'rj45', label: 'Kabel Uplink VIP Direksi', installedIn: 'lan1' }
+          ],
+          steps: [
+            { type: 'cmd', cmdKey: 'ipconfig /flushdns', title: 'Bersihkan Cache DNS (flushdns)', hint: 'Ketik ipconfig /flushdns di Terminal CLI.' },
+            { type: 'cmd', cmdKey: 'ipconfig /renew', title: 'Perbarui Alamat IP (ipconfig /renew)', hint: 'Ketik ipconfig /renew di Terminal CLI.' },
+            { type: 'click', target: 'btn_router_gw', title: 'Konfirmasi Rute Gateway VIP', hint: 'Klik tombol GATEWAY pada Router.' }
+          ]
+        }
       }
     ]
   ];
+
+  // Auto-classify any case's visual monitor fault type & division affinity!
+  function faultVisualOf(c) {
+    if (!c) return 'net';
+    if (c.screenFault) return c.screenFault;
+    const txt = (c.keluhan + ' ' + c.temuan).toLowerCase();
+    if (c.bench && c.bench.virusOnStation) return 'virus';
+    if (c.bench && c.bench.station === 'monitor_rear' || /monitor|layar|hdmi|display/.test(txt)) return 'display';
+    if (c.bench && c.bench.station === 'printer_unit' || /print|cetak|spooler/.test(txt)) return 'print';
+    if (c.bench && c.bench.station === 'pc_open' || /ram|beep|ssd|disk|psu|daya|mati|panas/.test(txt)) return 'hw';
+    if (/ssh|ufw|firewall|login|ransom|akses|izin|permission|keamanan/.test(txt)) return 'sec';
+    return 'net';
+  }
+
+  function caseDivisionOf(c) {
+    if (c.divGroup) return c.divGroup;
+    const ft = faultVisualOf(c);
+    if (ft === 'virus' || ft === 'sec') return 'cyber';
+    if (ft === 'display' || ft === 'print') return 'creative';
+    if (ft === 'hw') return 'rnd';
+    return 'it';
+  }
+
+  function pickCasesForDesks(tier, deskConfigs, targetIndices, rng) {
+    const pool = DATA[tier] ? DATA[tier].slice() : DATA[0].slice();
+    const used = new Set();
+    const out = Array(deskConfigs.length).fill(null);
+
+    targetIndices.forEach(idx => {
+      const div = deskConfigs[idx].divGroup || 'it';
+      // Prefer unused cases matching this division's theme; fall back to any unused case in tier!
+      const matching = pool.filter(c => !used.has(c) && caseDivisionOf(c) === div);
+      const fallback = pool.filter(c => !used.has(c));
+      const candidates = matching.length > 0 ? matching : fallback;
+      if (candidates.length === 0) return;
+      const chosen = candidates[Math.floor(rng() * candidates.length)];
+      used.add(chosen);
+      out[idx] = chosen;
+    });
+    return out;
+  }
 
   return {
     TIER,
     tierOf,
     CMD,
-    DATA
+    DATA,
+    faultVisualOf,
+    caseDivisionOf,
+    pickCasesForDesks
   };
 })();
