@@ -111,7 +111,7 @@ window.SD.Cases = (() => {
           ],
           steps: [
             { type: 'unplug', part: 'lan_plugged', socket: 'lan', title: 'Cabut Kabel LAN dari Port RJ45', hint: 'Tarik keluar Kabel LAN dari Port LAN belakang PC untuk memutus koneksi.' },
-            { type: 'click', target: 'virus_obj', title: 'Scan & Hapus Adware', hint: 'Klik entitas malware di atas PC untuk memindai dan menghapusnya.' },
+            { type: 'click', target: 'virus_obj', title: 'Scan & Hapus Adware', hint: 'Klik hologram malware di Scanner Antivirus (samping kanan PC) untuk memindai dan menghapusnya.' },
             { type: 'cmd', cmdKey: 'Hapus aplikasi', title: 'Buka Uninstaller (appwiz.cpl)', hint: 'Ketik appwiz.cpl di Terminal CLI untuk menghapus aplikasi asing.' }
           ]
         }
@@ -170,7 +170,7 @@ window.SD.Cases = (() => {
           steps: [
             { type: 'unplug', part: 'lan_plugged', socket: 'lan', title: 'Cabut Kabel LAN (Cegah Sebaran)', hint: 'Tarik keluar Kabel LAN dari Port LAN belakang PC.' },
             { type: 'plug', part: 'flash_drive', socket: 'usb1', title: 'Pasang Flashdisk ke Port USB', hint: 'Tancapkan Flashdisk merah ke Port USB 1 agar ikut dipindai.' },
-            { type: 'click', target: 'virus_obj', title: 'Bersihkan Worm & Pulihkan File', hint: 'Klik objek virus di atas PC untuk membasmi worm.' }
+            { type: 'click', target: 'virus_obj', title: 'Bersihkan Worm & Pulihkan File', hint: 'Klik hologram worm di Scanner Antivirus (samping kanan PC) untuk membasminya.' }
           ]
         }
       },
@@ -416,7 +416,7 @@ window.SD.Cases = (() => {
             { id: 'sec_key', kind: 'flashdisk', label: 'Hardware Token FIDO2 (USB)' }
           ],
           steps: [
-            { type: 'click', target: 'virus_obj', title: 'Cabut Seluruh Sesi Login Mencurigakan', hint: 'Klik objek ancaman di atas Rak Server untuk memutus sesi penyerang.' },
+            { type: 'click', target: 'virus_obj', title: 'Cabut Seluruh Sesi Login Mencurigakan', hint: 'Klik hologram ancaman di Scanner Antivirus (samping kanan Server) untuk memutus sesi penyerang.' },
             { type: 'plug', part: 'sec_key', socket: 'srv_usb', title: 'Pasang Hardware Token 2FA ke Port USB', hint: 'Seret Hardware Token FIDO2 lalu tancapkan ke port USB SEC Server.' },
             { type: 'click', target: 'btn_srv_console', title: 'Aktifkan Kebijakan Wajib 2FA', hint: 'Klik tombol ADMIN LOG pada Rak Server.' }
           ]
@@ -479,7 +479,7 @@ window.SD.Cases = (() => {
           ],
           steps: [
             { type: 'unplug', part: 'srv_lan', socket: 'srv_lan', title: 'Cabut Kabel ETH0 LAN Server!', hint: 'Tarik segera Kabel Uplink dari port ETH0 LAN Rak Server.' },
-            { type: 'click', target: 'virus_obj', title: 'Matikan Proses Enkripsi Malware', hint: 'Klik objek ransomware di atas Server untuk menghentikannya.' },
+            { type: 'click', target: 'virus_obj', title: 'Matikan Proses Enkripsi Malware', hint: 'Klik hologram ransomware di Scanner Antivirus (samping kanan Server) untuk menghentikannya.' },
             { type: 'click', target: 'btn_srv_console', title: 'Simpan Bukti Forensik & Lapor', hint: 'Klik tombol ADMIN LOG pada Rak Server.' }
           ]
         }

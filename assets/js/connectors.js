@@ -87,19 +87,19 @@ window.SD.Connectors = (() => {
     return m;
   }
 
-  // Reusable Realistic Materials
+  // Reusable Realistic Materials (calibrated albedo & roughness so highlights stay crisp, never blown out)
   const M = {
-    gold: pbr('#facc15', 0.92, 0.18),
-    nickel: pbr('#d1d8e0', 0.88, 0.22),
-    darkMetal: pbr('#475569', 0.82, 0.32),
-    cavity: pbr('#04070d', 0.1, 0.9),
-    pvcBlack: pbr('#151a24', 0.08, 0.62),
-    pvcDark: pbr('#1e2636', 0.1, 0.52),
-    usbBlue: pbr('#0284c7', 0.15, 0.35),
-    rjCrystal: pbr('#e2f1ff', 0.1, 0.12, { opacity: 0.72 }),
-    rjBootBlue: pbr('#1d4ed8', 0.12, 0.48),
-    audioGreen: pbr('#22c55e', 0.18, 0.42),
-    latchWhite: pbr('#f1f5f9', 0.1, 0.4)
+    gold: pbr('#e0b322', 0.88, 0.24),
+    nickel: pbr('#9aa5b4', 0.82, 0.28),
+    darkMetal: pbr('#3b4658', 0.78, 0.36),
+    cavity: pbr('#03050a', 0.05, 0.95),
+    pvcBlack: pbr('#121721', 0.06, 0.65),
+    pvcDark: pbr('#1b2332', 0.08, 0.56),
+    usbBlue: pbr('#0369a1', 0.12, 0.38),
+    rjCrystal: pbr('#b8d4ee', 0.08, 0.14, { opacity: 0.68 }),
+    rjBootBlue: pbr('#1e40af', 0.10, 0.50),
+    audioGreen: pbr('#16a34a', 0.15, 0.44),
+    latchWhite: pbr('#cbd5e1', 0.08, 0.42)
   };
 
   /* =========================================================================
@@ -340,86 +340,86 @@ window.SD.Connectors = (() => {
     let plugDepth = cfg.plugDepth ?? 0.22;
 
     if (portKind === 'rj45') {
-      plugDepth = 0.22;
-      // Stainless steel EMI shielded RJ45 Jack Cage
+      plugDepth = 0.20;
+      // Stainless steel EMI shielded RJ45 Jack Cage (front face at z = 0.09)
       box(g, 0.50, 0.46, 0.18, M.nickel, 0, 0, 0);
-      // Stepped T-shaped RJ45 cavity (main body + upper latch notch!)
-      box(g, 0.34, 0.26, 0.17, M.cavity, 0, -0.03, 0.02);
-      box(g, 0.16, 0.10, 0.17, M.cavity, 0, 0.12, 0.02);
+      // Stepped T-shaped RJ45 cavity flush inside bezel (no protruding black box!)
+      box(g, 0.34, 0.25, 0.10, M.cavity, 0, -0.03, 0.044);
+      box(g, 0.16, 0.09, 0.10, M.cavity, 0, 0.11, 0.044);
       // 8 angled gold spring pins inside RJ45 jack!
       for (let i = 0; i < 8; i++) {
-        const pin = box(g, 0.018, 0.11, 0.02, M.gold, -0.105 + i * 0.03, -0.02, 0.05);
-        pin.rotation.x = -0.35;
+        const pin = box(g, 0.018, 0.10, 0.02, M.gold, -0.105 + i * 0.03, -0.03, 0.068);
+        pin.rotation.x = -0.32;
       }
       // Dual Authentic RJ45 Corner LEDs: Top-Left (Link Green), Top-Right (Act Amber)
       const linkMat = new THREE.MeshBasicMaterial({ color: cfg.initialLed || '#334155' });
-      ledMesh = box(g, 0.09, 0.065, 0.04, linkMat, -0.17, 0.16, 0.09);
-      const actMat = new THREE.MeshBasicMaterial({ color: cfg.initialLed === '#22c55e' ? '#f59e0b' : '#334155' });
-      activityLedMesh = box(g, 0.09, 0.065, 0.04, actMat, 0.17, 0.16, 0.09);
+      ledMesh = box(g, 0.085, 0.06, 0.03, linkMat, -0.17, 0.165, 0.088);
+      const actMat = new THREE.MeshBasicMaterial({ color: cfg.initialLed === '#22c55e' ? '#d97706' : '#334155' });
+      activityLedMesh = box(g, 0.085, 0.06, 0.03, actMat, 0.17, 0.165, 0.088);
       // Color-coded VLAN / Port collar accent strip underneath
-      if (cfg.rimColor) box(g, 0.50, 0.045, 0.04, pbr(cfg.rimColor, 0.2, 0.4), 0, -0.25, 0.08);
+      if (cfg.rimColor) box(g, 0.50, 0.04, 0.04, pbr(cfg.rimColor, 0.18, 0.45), 0, -0.24, 0.08);
     }
 
     else if (portKind === 'hdmi') {
-      plugDepth = 0.26;
+      plugDepth = 0.25;
       // Beveled Trapezoid HDMI Female Receptacle!
       const outer = new THREE.Mesh(GEO.hdmiPortOuter, M.nickel);
-      outer.position.set(0, 0, 0.02);
+      outer.position.set(0, 0, 0.015);
       g.add(outer);
       const inner = new THREE.Mesh(GEO.hdmiPortInner, M.cavity);
-      inner.position.set(0, 0, 0.03);
+      inner.position.set(0, 0, 0.022);
       g.add(inner);
       // Central horizontal contact tongue inside female HDMI port
-      box(g, 0.30, 0.035, 0.10, M.pvcDark, 0, 0.01, 0.05);
+      box(g, 0.30, 0.035, 0.08, M.pvcDark, 0, 0.01, 0.052);
       for (let i = 0; i < 7; i++) {
-        box(g, 0.02, 0.01, 0.08, M.gold, -0.09 + i * 0.03, 0.03, 0.06);
+        box(g, 0.02, 0.012, 0.07, M.gold, -0.09 + i * 0.03, 0.032, 0.062);
       }
       const ledMat = new THREE.MeshBasicMaterial({ color: cfg.initialLed || '#334155' });
-      ledMesh = box(g, 0.08, 0.05, 0.03, ledMat, 0.32, 0.05, 0.08);
+      ledMesh = box(g, 0.07, 0.05, 0.03, ledMat, 0.29, 0.04, 0.082);
     }
 
     else if (portKind === 'usb' || portKind === 'flashdisk') {
-      plugDepth = 0.28;
-      // Rectangular metal USB 3.0 Type-A Port with grounding tabs & Blue tongue!
+      plugDepth = 0.27;
+      // Rectangular metal USB 3.0 Type-A Port (cavity recessed cleanly inside metal shell)
       box(g, 0.46, 0.24, 0.16, M.nickel, 0, 0, 0.01);
-      box(g, 0.37, 0.17, 0.16, M.cavity, 0, 0, 0.025);
+      box(g, 0.37, 0.17, 0.10, M.cavity, 0, 0, 0.044);
       // SuperSpeed Blue tongue wafer inside top half of port
-      const tongueColor = cfg.rimColor === '#22c55e' ? pbr('#0ea5e9', 0.2, 0.3) : M.usbBlue;
-      box(g, 0.33, 0.05, 0.13, tongueColor, 0, 0.035, 0.04);
+      const tongueColor = cfg.rimColor === '#22c55e' ? pbr('#0284c7', 0.15, 0.35) : M.usbBlue;
+      box(g, 0.33, 0.046, 0.10, tongueColor, 0, 0.035, 0.052);
       for (let i = 0; i < 4; i++) {
-        box(g, 0.035, 0.012, 0.11, M.gold, -0.09 + i * 0.06, 0.005, 0.05);
+        box(g, 0.035, 0.012, 0.08, M.gold, -0.09 + i * 0.06, 0.008, 0.064);
       }
       const ledMat = new THREE.MeshBasicMaterial({ color: cfg.initialLed || '#334155' });
-      ledMesh = box(g, 0.06, 0.06, 0.03, ledMat, 0.28, 0, 0.08);
+      ledMesh = box(g, 0.055, 0.055, 0.03, ledMat, 0.28, 0, 0.082);
     }
 
     else if (portKind === 'audio') {
-      plugDepth = 0.24;
+      plugDepth = 0.23;
       // Circular Lime-Green PC 3.5mm Line-Out Audio Jack!
-      const bezel = cyl(g, 0.17, 0.12, M.audioGreen, 0, 0, 0.03);
+      const bezel = cyl(g, 0.16, 0.12, M.audioGreen, 0, 0, 0.025);
       bezel.rotation.x = Math.PI / 2;
-      const nut = cyl(g, 0.12, 0.14, M.gold, 0, 0, 0.04);
+      const nut = cyl(g, 0.115, 0.135, M.gold, 0, 0, 0.032);
       nut.rotation.x = Math.PI / 2;
-      const bore = cyl(g, 0.065, 0.15, M.cavity, 0, 0, 0.05);
+      const bore = cyl(g, 0.062, 0.142, M.cavity, 0, 0, 0.036);
       bore.rotation.x = Math.PI / 2;
     }
 
     else if (portKind === 'power') {
-      plugDepth = 0.22;
+      plugDepth = 0.21;
       // Recessed IEC C14 Male AC Power Inlet with 3 actual flat metal prongs!
       const outer = new THREE.Mesh(GEO.iecInletOuter, M.pvcDark);
-      outer.position.set(0, 0, 0.02);
+      outer.position.set(0, 0, 0.015);
       g.add(outer);
       const inner = new THREE.Mesh(GEO.iecInletInner, M.cavity);
-      inner.position.set(0, 0, 0.035);
+      inner.position.set(0, 0, 0.022);
       g.add(inner);
       // 3 Male Brass/Nickel Prongs inside cavity! (Earth top-center, Live & Neutral bottom)
-      box(g, 0.045, 0.11, 0.13, M.nickel, 0, 0.08, 0.06);
-      box(g, 0.045, 0.11, 0.13, M.nickel, -0.14, -0.06, 0.06);
-      box(g, 0.045, 0.11, 0.13, M.nickel, 0.14, -0.06, 0.06);
+      box(g, 0.044, 0.11, 0.11, M.nickel, 0, 0.08, 0.055);
+      box(g, 0.044, 0.11, 0.11, M.nickel, -0.14, -0.06, 0.055);
+      box(g, 0.044, 0.11, 0.11, M.nickel, 0.14, -0.06, 0.055);
 
       const ledMat = new THREE.MeshBasicMaterial({ color: cfg.initialLed || '#334155' });
-      ledMesh = box(g, 0.08, 0.14, 0.04, ledMat, 0.42, 0, 0.07);
+      ledMesh = box(g, 0.07, 0.13, 0.03, ledMat, 0.40, 0, 0.075);
     }
 
     else if (portKind === 'ram') {
