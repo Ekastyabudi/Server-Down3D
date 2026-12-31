@@ -42,22 +42,21 @@ window.SD.Textures = (() => {
     return t;
   }
 
-  // 1. Office Ceramic Floor Tile + Subtle Grout Bump
+  // 1. Office Ceramic Floor Tile + Subtle Grout Bump (calm slate tone, not glaring white)
   function officeFloor() {
     const map = texFrom('floor_map', 512, 512, { repeat: [4, 4] }, (g, w, h) => {
-      g.fillStyle = '#536275';
+      g.fillStyle = '#243040';
       g.fillRect(0, 0, w, h);
       const s = 128;
       for (let y = 0; y < 4; y++) {
         for (let x = 0; x < 4; x++) {
-          const base = (x + y) % 2 === 0 ? '#7c8ea4' : '#899bb1';
+          const base = (x + y) % 2 === 0 ? '#3a495c' : '#435368';
           const grd = g.createLinearGradient(x * s, y * s, (x + 1) * s, (y + 1) * s);
           grd.addColorStop(0, base);
-          grd.addColorStop(1, (x + y) % 2 === 0 ? '#73859b' : '#8092a8');
+          grd.addColorStop(1, (x + y) % 2 === 0 ? '#324052' : '#3b4a5e');
           g.fillStyle = grd;
           g.fillRect(x * s + 3, y * s + 3, s - 6, s - 6);
-          // Subtle marble speckles
-          g.fillStyle = 'rgba(255,255,255,0.045)';
+          g.fillStyle = 'rgba(255,255,255,0.03)';
           for (let k = 0; k < 14; k++) {
             g.fillRect(x * s + 10 + ((k * 37) % 104), y * s + 8 + ((k * 53) % 106), 8, 2);
           }
@@ -77,28 +76,28 @@ window.SD.Textures = (() => {
     return { map, bump };
   }
 
-  // 2. Realistic Warm Walnut / Oak Workbench Wood + Grain Bump
+  // 2. Realistic Rich Dark Walnut Workbench Wood + Grain Bump
   function workbenchWood() {
     const map = texFrom('wood_map', 512, 512, { repeat: [2, 1] }, (g, w, h) => {
       const grd = g.createLinearGradient(0, 0, 0, h);
-      grd.addColorStop(0, '#7c5032');
-      grd.addColorStop(0.5, '#8a5a38');
-      grd.addColorStop(1, '#71472b');
+      grd.addColorStop(0, '#5a3922');
+      grd.addColorStop(0.5, '#684228');
+      grd.addColorStop(1, '#4f311d');
       g.fillStyle = grd;
       g.fillRect(0, 0, w, h);
 
       // Plank seams
       for (let y = 0; y < h; y += 85) {
-        g.fillStyle = 'rgba(20,10,4,0.34)';
+        g.fillStyle = 'rgba(15,8,3,0.44)';
         g.fillRect(0, y, w, 3);
-        g.fillStyle = 'rgba(255,220,185,0.06)';
+        g.fillStyle = 'rgba(235,190,145,0.05)';
         g.fillRect(0, y + 3, w, 2);
       }
       // Fine wood fibers
-      for (let i = 0; i < 320; i++) {
+      for (let i = 0; i < 360; i++) {
         const y = (i * 17) % h;
         const x = (i * 73) % w;
-        g.fillStyle = i % 3 === 0 ? 'rgba(30,14,5,0.12)' : 'rgba(255,225,190,0.06)';
+        g.fillStyle = i % 3 === 0 ? 'rgba(20,10,4,0.16)' : 'rgba(220,175,130,0.045)';
         g.fillRect(x, y, 60 + (i % 150), 1 + (i % 2));
       }
     });

@@ -62,7 +62,9 @@
     });
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 0.88;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   } catch (e) {
     $('webgl-error').classList.add('show');
     return;
@@ -78,58 +80,61 @@
      2. REALISTIC 3D OFFICE SCENE
      ========================================================================= */
   const officeScene = new THREE.Scene();
-  officeScene.background = new THREE.Color('#0e1626');
-  officeScene.fog = new THREE.Fog('#0e1626', 20, 44);
+  officeScene.background = new THREE.Color('#0c1322');
+  officeScene.fog = new THREE.Fog('#0c1322', 26, 58);
   if (studioEnv) officeScene.environment = studioEnv;
 
-  const officeCam = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 80);
-  officeCam.position.set(0, 13.2, 13.2);
+  const officeCam = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+  officeCam.position.set(0, 16.2, 16.8);
   officeCam.lookAt(0, 0, 0.4);
 
   const officeLights = Environment.setupOfficeLights(officeScene);
-  const officeDust = Environment.createAmbientDust(officeScene, 70, { x: 14, y: 3.4, z: 14, size: 0.08 });
-  const officeFX = Environment.createFXEmitter(officeScene, 90);
+  const officeDust = Environment.createAmbientDust(officeScene, 90, { x: 21, y: 3.6, z: 18, size: 0.08 });
+  const officeFX = Environment.createFXEmitter(officeScene, 95);
 
-  // Ceramic Tile Floor with Grout Bump & Specular Sheen
+  // Expanded Spacious Office Floor (22 x 19 units!)
+  const OFFICE_W = 22.0, OFFICE_D = 19.0;
   const floorMaps = Textures.officeFloor();
+  floorMaps.map.repeat.set(6, 5);
+  floorMaps.bump.repeat.set(6, 5);
   const floorMesh = new THREE.Mesh(
     GEO.box,
     new THREE.MeshStandardMaterial({
       map: floorMaps.map,
       bumpMap: floorMaps.bump,
       bumpScale: 0.015,
-      roughness: 0.36,
-      metalness: 0.12
+      roughness: 0.38,
+      metalness: 0.10
     })
   );
-  floorMesh.scale.set(15.4, 0.2, 15.4);
+  floorMesh.scale.set(OFFICE_W, 0.2, OFFICE_D);
   floorMesh.position.set(0, -0.1, 0);
   floorMesh.receiveShadow = true;
   officeScene.add(floorMesh);
 
-  // Architectural Walls & Baseboards
-  const wallMat = pbr('#cbd5e1', 0.05, 0.78);
-  const sideWallMat = pbr('#b8c4d4', 0.05, 0.8);
-  box(officeScene, 15.4, 3.0, 0.3, wallMat, 0, 1.5, -7.55).receiveShadow = true;
-  box(officeScene, 15.4, 0.18, 0.34, M.pvcDark, 0, 0.09, -7.54);
+  // Outer Architectural Walls & Baseboards
+  const wallMat = pbr('#394659', 0.04, 0.84);
+  const sideWallMat = pbr('#2f3b4d', 0.04, 0.86);
+  box(officeScene, OFFICE_W, 3.2, 0.32, wallMat, 0, 1.6, -OFFICE_D / 2 - 0.16).receiveShadow = true;
+  box(officeScene, OFFICE_W, 0.18, 0.36, M.pvcDark, 0, 0.09, -OFFICE_D / 2 - 0.14);
   const sideWalls = [
-    box(officeScene, 0.3, 3.0, 15.4, sideWallMat, -7.55, 1.5, 0),
-    box(officeScene, 0.3, 3.0, 15.4, sideWallMat, 7.55, 1.5, 0),
-    box(officeScene, 15.4, 3.0, 0.3, sideWallMat, 0, 1.5, 7.55)
+    box(officeScene, 0.32, 3.2, OFFICE_D, sideWallMat, -OFFICE_W / 2 - 0.16, 1.6, 0),
+    box(officeScene, 0.32, 3.2, OFFICE_D, sideWallMat, OFFICE_W / 2 + 0.16, 1.6, 0),
+    box(officeScene, OFFICE_W, 3.2, 0.32, sideWallMat, 0, 1.6, OFFICE_D / 2 + 0.16)
   ];
   sideWalls.forEach(w => (w.visible = false));
 
-  // Back Wall Skylight Windows + Volumetric Sunbeam Planes + IT SOP Board
-  [-4.4, 4.4].forEach(wx => {
-    box(officeScene, 2.85, 1.35, 0.10, M.pvcDark, wx, 1.62, -7.36);
-    box(officeScene, 2.65, 1.15, 0.08, new THREE.MeshBasicMaterial({ color: '#bae6fd' }), wx, 1.62, -7.33);
-    box(officeScene, 0.06, 1.15, 0.11, M.pvcDark, wx, 1.62, -7.32);
-    // Subtle translucent sunbeam shaft
+  // 3 Back Wall Skylight Windows + IT SOP Board
+  [-7.2, 0, 7.2].forEach((wx, wIdx) => {
+    if (wIdx === 1) return; // Center holds SOP board
+    box(officeScene, 3.4, 1.45, 0.10, M.pvcDark, wx, 1.72, -OFFICE_D / 2 + 0.04);
+    box(officeScene, 3.18, 1.24, 0.08, new THREE.MeshBasicMaterial({ color: '#4c86a8' }), wx, 1.72, -OFFICE_D / 2 + 0.06);
+    box(officeScene, 0.07, 1.24, 0.11, M.pvcDark, wx, 1.72, -OFFICE_D / 2 + 0.08);
     const beam = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.6, 3.2),
-      new THREE.MeshBasicMaterial({ color: 0xfff4d2, transparent: true, opacity: 0.045, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.PlaneGeometry(3.0, 3.6),
+      new THREE.MeshBasicMaterial({ color: 0xe6cfa8, transparent: true, opacity: 0.022, side: THREE.DoubleSide, depthWrite: false })
     );
-    beam.position.set(wx, 1.15, -6.2);
+    beam.position.set(wx, 1.2, -OFFICE_D / 2 + 1.35);
     beam.rotation.x = -0.58;
     officeScene.add(beam);
   });
@@ -138,106 +143,389 @@
     ['DIVISI INFRASTRUKTUR IT', '1. Diagnosis Gejala & Fisik', '2. Pasang Konektor Presisi', '3. Uji Layanan via Terminal'],
     '#0c2d27', '#d1fae5', '#14b8a6'
   );
-  const sopBoard = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.42), new THREE.MeshBasicMaterial({ map: sopTex }));
-  sopBoard.position.set(0, 1.62, -7.35);
+  const sopBoard = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.52), new THREE.MeshBasicMaterial({ map: sopTex }));
+  sopBoard.position.set(0, 1.72, -OFFICE_D / 2 + 0.05);
   officeScene.add(sopBoard);
 
-  // Corner Data Center Server Racks & Decorative Plants
-  [-6.35, 6.35].forEach(rx => {
-    const rackMat = new THREE.MeshStandardMaterial({ map: Textures.brushedMetal('#1b2434', true), metalness: 0.65, roughness: 0.38 });
-    box(officeScene, 1.08, 2.25, 0.92, rackMat, rx, 1.125, -6.45);
-    for (let u = 0; u < 5; u++) {
-      box(officeScene, 0.92, 0.26, 0.05, M.darkMetal, rx, 0.38 + u * 0.38, -5.98);
-      box(officeScene, 0.08, 0.06, 0.06, new THREE.MeshBasicMaterial({ color: u % 2 ? '#22c55e' : '#38bdf8' }), rx + 0.32, 0.38 + u * 0.38, -5.95);
+  // =========================================================================
+  // 2D ORIENTED BOUNDING BOX COLLISION SYSTEM (Zero clipping through desks/walls!)
+  // =========================================================================
+  const officeColliders = [];
+  function addCollider(x, z, hx, hz, ry = 0) {
+    officeColliders.push({ x, z, hx, hz, ry, cos: Math.cos(-ry), sin: Math.sin(-ry) });
+  }
+
+  function resolveOfficeCollision(pos, radius = 0.46) {
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < officeColliders.length; i++) {
+        const c = officeColliders[i];
+        const dx = pos.x - c.x;
+        const dz = pos.z - c.z;
+        // Transform player center into collider local frame
+        const lx = dx * c.cos - dz * c.sin;
+        const lz = dx * c.sin + dz * c.cos;
+
+        const cx = Math.max(-c.hx, Math.min(c.hx, lx));
+        const cz = Math.max(-c.hz, Math.min(c.hz, lz));
+        let ox = lx - cx;
+        let oz = lz - cz;
+        const distSq = ox * ox + oz * oz;
+
+        if (distSq < radius * radius) {
+          if (distSq < 1e-6) {
+            // Center is inside box: push out along nearest edge
+            const penX = c.hx - Math.abs(lx);
+            const penZ = c.hz - Math.abs(lz);
+            if (penX < penZ) ox = (lx >= 0 ? 1 : -1) * (penX + radius);
+            else oz = (lz >= 0 ? 1 : -1) * (penZ + radius);
+          } else {
+            const d = Math.sqrt(distSq);
+            const push = (radius - d) / d;
+            ox *= push;
+            oz *= push;
+          }
+          // Rotate push vector back to world space
+          const invCos = c.cos, invSin = -c.sin;
+          pos.x += ox * invCos - oz * invSin;
+          pos.z += ox * invSin + oz * invCos;
+        }
+      }
+      // Keep cleanly inside expanded outer walls
+      pos.x = Math.max(-OFFICE_W / 2 + 0.75, Math.min(OFFICE_W / 2 - 0.75, pos.x));
+      pos.z = Math.max(-OFFICE_D / 2 + 0.75, Math.min(OFFICE_D / 2 - 0.75, pos.z));
     }
-    cyl(officeScene, 0.34, 0.56, pbr('#9a4a1c', 0.1, 0.7), rx, 0.28, 6.35);
-    const foliage = new THREE.Mesh(new THREE.IcosahedronGeometry(0.56, 1), pbr('#1f7a4c', 0.05, 0.75));
-    foliage.position.set(rx, 0.98, 6.35);
-    foliage.castShadow = true;
-    officeScene.add(foliage);
+  }
+
+  // =========================================================================
+  // ARCHITECTURAL OFFICE PARTITIONS (Glass Room Dividers & Acoustic Cubicles!)
+  // =========================================================================
+  const glassPaneMat = pbr('#7dd3fc', 0.15, 0.12, { opacity: 0.26 });
+  const acousticMat = pbr('#243347', 0.04, 0.88);
+  const frameAlumMat = pbr('#64748b', 0.75, 0.32);
+  const woodSlatMat = pbr('#6b462b', 0.06, 0.62);
+
+  function addPartition(x, z, len, ry = 0, style = 'glass') {
+    const pg = new THREE.Group();
+    pg.position.set(x, 0, z);
+    pg.rotation.y = ry;
+
+    if (style === 'glass') {
+      // Full-height modern office glass wall with aluminum kickplate & mullions
+      box(pg, len, 0.65, 0.10, acousticMat, 0, 0.325, 0);
+      box(pg, len, 0.06, 0.12, frameAlumMat, 0, 0.67, 0);
+      box(pg, len, 1.50, 0.04, glassPaneMat, 0, 1.45, 0);
+      box(pg, len, 0.07, 0.12, frameAlumMat, 0, 2.22, 0);
+      const posts = Math.max(2, Math.round(len / 2.2) + 1);
+      for (let k = 0; k < posts; k++) {
+        const px = -len / 2 + (k / (posts - 1)) * len;
+        box(pg, 0.08, 2.25, 0.12, frameAlumMat, px, 1.125, 0);
+      }
+    } else if (style === 'slat') {
+      // Warm architectural wood-slat divider for Front-Office / Reception
+      box(pg, len, 0.14, 0.12, M.pvcDark, 0, 0.07, 0);
+      box(pg, len, 0.08, 0.12, M.pvcDark, 0, 1.62, 0);
+      const count = Math.max(4, Math.floor(len / 0.28));
+      for (let s = 0; s < count; s++) {
+        const sx = -len / 2 + 0.14 + (s / Math.max(1, count - 1)) * (len - 0.28);
+        box(pg, 0.08, 1.50, 0.10, woodSlatMat, sx, 0.86, 0);
+      }
+    } else {
+      // Mid-height acoustic cubicle partition with frosted-glass top strip
+      box(pg, len, 1.18, 0.09, acousticMat, 0, 0.59, 0);
+      box(pg, len, 0.05, 0.11, frameAlumMat, 0, 1.20, 0);
+      box(pg, len, 0.36, 0.035, glassPaneMat, 0, 1.40, 0);
+      box(pg, len, 0.04, 0.09, frameAlumMat, 0, 1.60, 0);
+      [-len / 2, len / 2].forEach(px => box(pg, 0.08, 1.62, 0.11, frameAlumMat, px, 0.81, 0));
+    }
+
+    officeScene.add(pg);
+    addCollider(x, z, len / 2 + 0.06, 0.12, ry);
+  }
+
+  // 1. Ruang Manajer / Eksekutif (Back-Left Glass Partition with wide open doorway)
+  addPartition(-3.4, -7.1, 4.6, Math.PI / 2, 'glass');
+  addPartition(-8.5, -3.6, 4.6, 0, 'glass');
+
+  // 2. Ruang Server & Operasional (Back-Right Glass Partition with wide doorway)
+  addPartition(3.4, -7.1, 4.6, Math.PI / 2, 'glass');
+  addPartition(8.5, -3.6, 4.6, 0, 'glass');
+
+  // 3. Sekat Kubikel Tengah-Kiri (Keuangan & Developer)
+  addPartition(-4.8, 0.1, 3.8, Math.PI / 2, 'cubicle');
+  addPartition(-7.4, 2.0, 4.2, 0, 'cubicle');
+
+  // 4. Sekat Studio Desain (Tengah-Kanan)
+  addPartition(4.8, 0.2, 3.8, Math.PI / 2, 'cubicle');
+
+  // 5. Sekat Kayu Modern Front-Office (Sisi Kiri-Depan & Kanan-Depan)
+  addPartition(-3.1, 6.2, 3.4, Math.PI / 2, 'slat');
+  addPartition(3.1, 6.2, 3.4, Math.PI / 2, 'slat');
+
+  // Corner Data Center Server Racks (inside Glass Server Room back-right) & Corner Plants
+  [8.6, 10.0].forEach(rx => {
+    const rackMat = new THREE.MeshStandardMaterial({ map: Textures.brushedMetal('#1b2434', true), metalness: 0.65, roughness: 0.38 });
+    box(officeScene, 1.08, 2.35, 0.92, rackMat, rx, 1.175, -8.35);
+    for (let u = 0; u < 5; u++) {
+      box(officeScene, 0.92, 0.26, 0.05, M.darkMetal, rx, 0.38 + u * 0.38, -7.88);
+      box(officeScene, 0.08, 0.06, 0.06, new THREE.MeshBasicMaterial({ color: u % 2 ? '#22c55e' : '#38bdf8' }), rx + 0.32, 0.38 + u * 0.38, -7.85);
+    }
+    addCollider(rx, -8.35, 0.6, 0.55, 0);
   });
 
-  // 9 Realistic Office Workstations (Wood grain desk, textured keyboard, OS screen, ergonomic chair)
+  [[-9.8, 8.2], [9.8, 8.2], [-9.8, -8.2]].forEach(([px, pz]) => {
+    cyl(officeScene, 0.36, 0.58, pbr('#9a4a1c', 0.1, 0.7), px, 0.29, pz);
+    const foliage = new THREE.Mesh(new THREE.IcosahedronGeometry(0.58, 1), pbr('#1f7a4c', 0.05, 0.75));
+    foliage.position.set(px, 1.02, pz);
+    foliage.castShadow = true;
+    officeScene.add(foliage);
+    addCollider(px, pz, 0.45, 0.45, 0);
+  });
+
+  // 9 Diverse Office Workstations across the spacious partitioned floor!
   const woodMaps = Textures.workbenchWood();
-  const deskWoodMat = new THREE.MeshStandardMaterial({ map: woodMaps.map, bumpMap: woodMaps.bump, bumpScale: 0.012, roughness: 0.48 });
+  const deskFinishes = {
+    walnut: new THREE.MeshStandardMaterial({ map: woodMaps.map, bumpMap: woodMaps.bump, bumpScale: 0.012, roughness: 0.48 }),
+    oak: pbr('#8a6b48', 0.06, 0.56),
+    espresso: pbr('#3b281c', 0.08, 0.44),
+    slate: pbr('#2a3547', 0.22, 0.52),
+    teak: pbr('#7a4b2a', 0.08, 0.50)
+  };
   const kbTopMat = new THREE.MeshStandardMaterial({ map: Textures.keyboardTex(), roughness: 0.45 });
   const scrOkMat = new THREE.MeshBasicMaterial({ map: Textures.pcScreenTex(false) });
   const scrBadMat = new THREE.MeshBasicMaterial({ map: Textures.pcScreenTex(true) });
 
+  // Executive Rug (Ruang Manajer back-left) & Pantry Water Cooler + Steel Filing Cabinets
+  const execRug = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 4.4), pbr('#1e2c3e', 0.02, 0.92));
+  execRug.rotation.x = -Math.PI / 2;
+  execRug.position.set(-7.1, 0.008, -6.5);
+  execRug.receiveShadow = true;
+  officeScene.add(execRug);
+
+  const cooler = new THREE.Group();
+  cooler.position.set(-10.1, 0, 3.3);
+  box(cooler, 0.60, 1.12, 0.60, pbr('#cbd5e1', 0.15, 0.5), 0, 0.56, 0);
+  cyl(cooler, 0.22, 0.58, pbr('#38bdf8', 0.1, 0.15, { opacity: 0.72 }), 0, 1.42, 0);
+  officeScene.add(cooler);
+  addCollider(-10.1, 3.3, 0.42, 0.42, 0);
+
+  const cabinet = new THREE.Group();
+  cabinet.position.set(10.1, 0, 2.8);
+  box(cabinet, 0.74, 1.58, 1.05, M.darkMetal, 0, 0.79, 0);
+  for (let dr = 0; dr < 3; dr++) box(cabinet, 0.05, 0.38, 0.88, M.nickel, -0.37, 0.32 + dr * 0.47, 0);
+  officeScene.add(cabinet);
+  addCollider(10.1, 2.8, 0.48, 0.62, 0);
+
+  const OFFICE_LAYOUT = [
+    // Back Row (3 distinct rooms: Ruang Manajer, Area HRD Tengah, Ruang Server & Ops)
+    { x: -7.1, z: -6.7, ry: 0.20,  w: 2.85, d: 1.38, finish: 'espresso', style: 'l_exec',         dual: true,  prop: 'lamp' },
+    { x:  0.0, z: -6.6, ry: 0.0,   w: 2.40, d: 1.24, finish: 'oak',      style: 'classic_drawer', dual: false, prop: 'folders' },
+    { x:  6.3, z: -6.3, ry: -0.35, w: 2.75, d: 1.34, finish: 'slate',    style: 'u_ops',          dual: true,  prop: 'tablet' },
+    // Middle Row (Kubikel Keuangan, Pod Developer, Studio Desain)
+    { x: -7.4, z: -0.2, ry: 1.57,  w: 2.45, d: 1.26, finish: 'walnut',   style: 'pod_glass',      dual: false, prop: 'folders' },
+    { x: -1.4, z: -0.2, ry: 0.0,   w: 2.65, d: 1.30, finish: 'slate',    style: 'standing_shelf', dual: true,  prop: 'mug' },
+    { x:  7.3, z: -0.1, ry: -1.57, w: 2.65, d: 1.32, finish: 'oak',      style: 'creative_trestle', dual: false, prop: 'plant' },
+    // Front Row (Admin Printer, Marketing Island, Front-Office CS Reception Counter)
+    { x: -6.8, z:  5.8, ry: 0.32,  w: 2.35, d: 1.24, finish: 'teak',     style: 'classic_drawer', dual: false, prop: 'printer' },
+    { x:  0.0, z:  5.9, ry: 0.0,   w: 2.55, d: 1.28, finish: 'walnut',   style: 'pod_glass',      dual: false, prop: 'mug' },
+    { x:  6.8, z:  5.8, ry: -0.36, w: 2.70, d: 1.34, finish: 'slate',    style: 'counter_cs',     dual: true,  prop: 'notes' }
+  ];
+
   const desks = [];
   const deskClickTargets = [];
 
-  for (let i = 0; i < 9; i++) {
-    const x = (i % 3 - 1) * 4.15;
-    const z = (Math.floor(i / 3) - 1) * 4.05;
+  OFFICE_LAYOUT.forEach((cfg, i) => {
+    const workerMeta = Characters.OFFICE_WORKERS[i];
     const g = new THREE.Group();
-    g.position.set(x, 0, z);
+    g.position.set(cfg.x, 0, cfg.z);
+    g.rotation.y = cfg.ry;
+
+    const topMat = deskFinishes[cfg.finish] || deskFinishes.walnut;
 
     // Contact shadow plane
     const sh = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.6, 1.8),
+      new THREE.PlaneGeometry(cfg.w + 0.6, cfg.d + 0.9),
       new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.24, depthWrite: false })
     );
     sh.rotation.x = -Math.PI / 2;
-    sh.position.set(0, 0.012, 0.15);
+    sh.position.set(0, 0.012, 0.24);
     g.add(sh);
 
-    // Desk tabletop + steel legs
-    const top = box(g, 2.38, 0.12, 1.28, deskWoodMat, 0, 0.88, 0);
+    // Desk Tabletop + 7 Distinct Desk Silhouettes!
+    const top = box(g, cfg.w, 0.11, cfg.d, topMat, 0, 0.88, 0);
     top.receiveShadow = true;
-    box(g, 0.10, 0.86, 1.12, M.darkMetal, -1.04, 0.43, 0);
-    box(g, 0.10, 0.86, 1.12, M.darkMetal, 1.04, 0.43, 0);
 
-    // ATX Mid-Tower PC with power LED & front grille
-    box(g, 0.36, 0.76, 0.68, M.pvcBlack, 0.82, 1.32, -0.10);
-    const towerLed = box(g, 0.08, 0.04, 0.03, new THREE.MeshBasicMaterial({ color: '#22c55e' }), 0.82, 1.60, 0.245);
+    if (cfg.style === 'l_exec') {
+      // Grand Executive L-Desk with Return Wing, Modesty Panel & Drawer Pedestal
+      const wing = box(g, 1.05, 0.11, 1.50, topMat, -cfg.w * 0.5 - 0.36, 0.88, 0.42);
+      wing.receiveShadow = true;
+      box(g, 0.10, 0.86, 1.32, M.darkMetal, -cfg.w * 0.5 - 0.80, 0.43, 0.42);
+      box(g, cfg.w - 0.2, 0.56, 0.06, topMat, 0, 0.52, -cfg.d * 0.45);
+      box(g, 0.56, 0.84, cfg.d - 0.16, M.pvcDark, cfg.w * 0.36, 0.42, 0);
+      addCollider(cfg.x - 1.55, cfg.z + 0.35, 0.62, 0.82, cfg.ry);
+    } else if (cfg.style === 'u_ops') {
+      // Wrap-Around U-Corner Tech/Ops Station with Two Side Wings
+      box(g, 0.65, 0.10, 1.15, topMat, -cfg.w * 0.5 + 0.18, 0.88, 0.55);
+      box(g, 0.65, 0.10, 1.15, topMat, cfg.w * 0.5 - 0.18, 0.88, 0.55);
+      box(g, 0.10, 0.86, cfg.d - 0.16, M.darkMetal, -cfg.w * 0.45, 0.43, 0.2);
+      box(g, 0.10, 0.86, cfg.d - 0.16, M.darkMetal, cfg.w * 0.45, 0.43, 0.2);
+    } else if (cfg.style === 'creative_trestle') {
+      // Minimalist A-Frame Trestle Drafting Table (angled wooden legs + crossbar)
+      [-cfg.w * 0.40, cfg.w * 0.40].forEach(lx => {
+        const legF = box(g, 0.09, 0.90, 0.09, topMat, lx, 0.44, 0.38); legF.rotation.x = -0.18;
+        const legB = box(g, 0.09, 0.90, 0.09, topMat, lx, 0.44, -0.38); legB.rotation.x = 0.18;
+        box(g, 0.07, 0.06, 0.85, M.darkMetal, lx, 0.30, 0);
+      });
+    } else if (cfg.style === 'standing_shelf') {
+      // Industrial Tech Desk with Overhead Steel Shelf Rack
+      box(g, 0.08, 1.72, 0.08, M.darkMetal, -cfg.w * 0.46, 0.86, -cfg.d * 0.44);
+      box(g, 0.08, 1.72, 0.08, M.darkMetal, cfg.w * 0.46, 0.86, -cfg.d * 0.44);
+      box(g, 0.08, 0.86, 0.08, M.darkMetal, -cfg.w * 0.46, 0.43, cfg.d * 0.44);
+      box(g, 0.08, 0.86, 0.08, M.darkMetal, cfg.w * 0.46, 0.43, cfg.d * 0.44);
+      box(g, cfg.w, 0.06, 0.34, topMat, 0, 1.72, -cfg.d * 0.38); // Overhead shelf
+      // Books/boxes on overhead shelf
+      box(g, 0.38, 0.22, 0.24, pbr('#0f766e', 0.1, 0.6), -0.65, 1.86, -cfg.d * 0.38);
+      box(g, 0.26, 0.26, 0.22, pbr('#b45309', 0.1, 0.6), -0.25, 1.88, -cfg.d * 0.38);
+    } else if (cfg.style === 'counter_cs') {
+      // Stepped CS Reception Counter with Raised Front Transaction Shelf!
+      box(g, cfg.w, 0.86, 0.10, pbr('#1e293b', 0.15, 0.6), 0, 0.43, -cfg.d * 0.48);
+      box(g, cfg.w + 0.08, 0.34, 0.10, pbr('#0f766e', 0.2, 0.5), 0, 1.04, -cfg.d * 0.48);
+      box(g, cfg.w + 0.10, 0.07, 0.36, topMat, 0, 1.24, -cfg.d * 0.42); // Countertop ledge
+      box(g, 0.10, 0.86, cfg.d - 0.16, M.darkMetal, -cfg.w * 0.45, 0.43, 0);
+      box(g, 0.10, 0.86, cfg.d - 0.16, M.darkMetal, cfg.w * 0.45, 0.43, 0);
+    } else if (cfg.style === 'pod_glass') {
+      // Modern Coworking Desk with Frosted-Glass Back Privacy Screen
+      box(g, 0.10, 0.86, cfg.d - 0.16, M.darkMetal, -cfg.w * 0.44, 0.43, 0);
+      box(g, 0.10, 0.86, cfg.d - 0.16, M.darkMetal, cfg.w * 0.44, 0.43, 0);
+      box(g, cfg.w - 0.06, 0.48, 0.04, glassPaneMat, 0, 1.18, -cfg.d * 0.48);
+      box(g, cfg.w - 0.04, 0.04, 0.06, frameAlumMat, 0, 1.43, -cfg.d * 0.48);
+    } else {
+      // Classic Oak Workstation with 3-Drawer Rolling Pedestal
+      box(g, 0.10, 0.86, cfg.d - 0.16, M.darkMetal, -cfg.w * 0.44, 0.43, 0);
+      box(g, 0.52, 0.82, cfg.d - 0.18, M.pvcDark, cfg.w * 0.35, 0.41, 0);
+      for (let dIdx = 0; dIdx < 3; dIdx++) {
+        box(g, 0.44, 0.03, 0.04, M.nickel, cfg.w * 0.35, 0.22 + dIdx * 0.24, cfg.d * 0.42);
+      }
+    }
 
-    // IPS Monitor + Metallic Stand + Realistic OS Screen
-    box(g, 1.20, 0.78, 0.08, M.pvcBlack, -0.16, 1.50, -0.24);
-    cyl(g, 0.055, 0.28, M.darkMetal, -0.16, 1.04, -0.26);
-    box(g, 0.42, 0.03, 0.28, M.darkMetal, -0.16, 0.95, -0.24);
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.10, 0.68), scrOkMat);
-    screen.position.set(-0.16, 1.50, -0.195);
+    // ATX Mid-Tower PC
+    const towerX = cfg.w * 0.34;
+    box(g, 0.36, 0.76, 0.68, M.pvcBlack, towerX, 1.32, -0.10);
+    const towerLed = box(g, 0.08, 0.04, 0.03, new THREE.MeshBasicMaterial({ color: '#22c55e' }), towerX, 1.60, 0.245);
+
+    // Primary IPS Monitor + Optional Secondary Monitor (Dual Setup!)
+    box(g, 1.16, 0.74, 0.08, M.pvcBlack, -0.18, 1.48, -0.24);
+    cyl(g, 0.05, 0.26, M.darkMetal, -0.18, 1.04, -0.26);
+    box(g, 0.40, 0.03, 0.26, M.darkMetal, -0.18, 0.95, -0.24);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.64), scrOkMat);
+    screen.position.set(-0.18, 1.48, -0.195);
     g.add(screen);
 
-    // Realistic Keyboard (1 single textured mesh!) + Mouse & Mousepad
-    box(g, 0.82, 0.038, 0.29, kbTopMat, -0.22, 0.96, 0.24);
-    box(g, 0.30, 0.012, 0.28, pbr('#0f766e', 0.05, 0.8), 0.38, 0.948, 0.24);
+    if (cfg.dual) {
+      const m2 = new THREE.Group();
+      m2.position.set(-0.98, 1.46, -0.06);
+      m2.rotation.y = 0.42;
+      box(m2, 0.78, 0.58, 0.07, M.pvcBlack, 0, 0, 0);
+      const s2 = new THREE.Mesh(new THREE.PlaneGeometry(0.70, 0.50), pbr('#172554', 0.1, 0.3, { emissive: '#1e3a8a' }));
+      s2.position.set(0, 0, 0.04);
+      m2.add(s2);
+      g.add(m2);
+    }
+
+    // Realistic Keyboard + Mouse & Mousepad
+    box(g, 0.80, 0.036, 0.28, kbTopMat, -0.20, 0.955, 0.24);
+    box(g, 0.28, 0.012, 0.26, pbr('#0f766e', 0.05, 0.8), 0.36, 0.945, 0.24);
     const mouse = new THREE.Mesh(GEO.sph, M.pvcDark);
-    mouse.scale.set(0.06, 0.04, 0.095);
-    mouse.position.set(0.38, 0.965, 0.24);
+    mouse.scale.set(0.058, 0.038, 0.09);
+    mouse.position.set(0.36, 0.962, 0.24);
     g.add(mouse);
 
-    // Ergonomic Office Swivel Chair (5-star base, gas lift, seat cushion, mesh backrest)
-    box(g, 0.66, 0.09, 0.62, M.pvcDark, -0.12, 0.56, 0.96);
-    box(g, 0.62, 0.64, 0.08, pbr('#273549', 0.1, 0.7), -0.12, 0.92, 1.24);
-    cyl(g, 0.045, 0.48, M.nickel, -0.12, 0.30, 0.96);
-    box(g, 0.65, 0.04, 0.08, M.pvcBlack, -0.12, 0.06, 0.96);
-    box(g, 0.08, 0.04, 0.65, M.pvcBlack, -0.12, 0.06, 0.96);
+    // Unique Desk Props per Workstation!
+    if (cfg.prop === 'mug' || cfg.prop === 'lamp') {
+      cyl(g, 0.075, 0.16, pbr(['#d97706', '#0284c7', '#be123c'][i % 3], 0.15, 0.35), -0.82, 1.02, 0.26);
+    }
+    if (cfg.prop === 'folders') {
+      box(g, 0.36, 0.05, 0.46, pbr('#b91c1c', 0.1, 0.7), -0.86, 0.96, 0.12);
+      box(g, 0.34, 0.05, 0.44, pbr('#eab308', 0.1, 0.7), -0.84, 1.01, 0.14).rotation.y = 0.12;
+    }
+    if (cfg.prop === 'plant') {
+      cyl(g, 0.11, 0.16, pbr('#9a4a1c', 0.1, 0.75), -0.88, 1.01, -0.18);
+      const suc = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 0), pbr('#15803d', 0.05, 0.7));
+      suc.position.set(-0.88, 1.15, -0.18);
+      g.add(suc);
+      box(g, 0.38, 0.02, 0.28, M.pvcBlack, -0.84, 0.945, 0.24);
+    }
+    if (cfg.prop === 'printer') {
+      box(g, 0.48, 0.26, 0.38, pbr('#94a3b8', 0.12, 0.5), -0.78, 1.06, -0.12);
+    }
+    if (cfg.prop === 'tablet' || cfg.prop === 'notes') {
+      box(g, 0.32, 0.02, 0.22, M.pvcBlack, -0.84, 0.945, 0.26);
+      box(g, 0.26, 0.022, 0.17, new THREE.MeshBasicMaterial({ color: '#0ea5e9' }), -0.84, 0.948, 0.26);
+    }
 
-    // Red Fault Diamond Beacon + PC Number Tag
+    // Ergonomic Office Swivel Chair + Seated Unique Office Worker (pivots to face technician during conversation!)
+    const chairColor = ['#1e293b', '#273549', '#312e81', '#14532d', '#3f3f46'][i % 5];
+    const chairPivot = new THREE.Group();
+    chairPivot.position.set(-0.14, 0, 0.96);
+    g.add(chairPivot);
+
+    box(chairPivot, 0.64, 0.09, 0.60, pbr(chairColor, 0.1, 0.7), 0, 0.56, 0);
+    box(chairPivot, 0.60, 0.64, 0.08, pbr(chairColor, 0.1, 0.75), 0, 0.92, 0.28);
+    cyl(chairPivot, 0.045, 0.48, M.nickel, 0, 0.30, 0);
+    box(chairPivot, 0.62, 0.04, 0.08, M.pvcBlack, 0, 0.06, 0);
+    box(chairPivot, 0.08, 0.04, 0.62, M.pvcBlack, 0, 0.06, 0);
+
+    const worker = Characters.buildOfficeWorker(i);
+    worker.position.set(0, 0, -0.02);
+    chairPivot.add(worker);
+
+    // Solid OBB Collider covering Desk + Seated Chair/Employee so player NEVER walks through them!
+    const localCenterOffset = new THREE.Vector3(0, 0, 0.34).applyAxisAngle(new THREE.Vector3(0, 1, 0), cfg.ry);
+    addCollider(cfg.x + localCenterOffset.x, cfg.z + localCenterOffset.z, cfg.w * 0.52, cfg.d * 0.52 + 0.52, cfg.ry);
+
+    // Red Fault Diamond Beacon + Employee & PC Name Tag
     const mark = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.28, 0),
+      new THREE.OctahedronGeometry(0.30, 0),
       new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#991b1b', roughness: 0.2, metalness: 0.3 })
     );
-    mark.position.set(-0.16, 2.58, -0.18);
+    mark.position.set(-0.14, 2.82, 0.10);
     g.add(mark);
 
-    const numTag = Hardware.makeLabelSprite(`PC ${i + 1}`, '#0f172a', '#475569');
-    numTag.scale.set(0.95, 0.21, 1);
-    numTag.position.set(-0.16, 2.08, -0.18);
+    const numTag = Hardware.makeLabelSprite(`PC ${i + 1} | ${workerMeta.name}`, '#0f172a', '#475569');
+    numTag.scale.set(1.50, 0.25, 1);
+    numTag.position.set(-0.14, 2.30, 0.10);
     g.add(numTag);
 
     const hitBox = new THREE.Mesh(GEO.box, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.001, depthWrite: false }));
-    hitBox.scale.set(2.45, 2.25, 1.85);
-    hitBox.position.set(0, 1.12, 0.12);
+    hitBox.scale.set(cfg.w + 0.3, 2.4, cfg.d + 1.0);
+    hitBox.position.set(0, 1.2, 0.35);
     hitBox.userData.deskIdx = i;
     g.add(hitBox);
     deskClickTargets.push(hitBox);
 
+    // World-space approach spot cleanly outside the desk/chair collider
+    const localStand = new THREE.Vector3(0, 0, cfg.d * 0.5 + 1.38);
+    localStand.applyAxisAngle(new THREE.Vector3(0, 1, 0), cfg.ry);
+    const standPos = new THREE.Vector3(cfg.x + localStand.x, 0, cfg.z + localStand.z);
+    resolveOfficeCollision(standPos, 0.52);
+
     officeScene.add(g);
-    desks.push({ idx: i, x, z, group: g, screen, towerLed, mark, nextWispAt: 0 });
-  }
+    desks.push({
+      idx: i,
+      x: cfg.x,
+      z: cfg.z,
+      ry: cfg.ry,
+      standX: standPos.x,
+      standZ: standPos.z,
+      workerMeta,
+      worker,
+      chairPivot,
+      group: g,
+      screen,
+      towerLed,
+      mark,
+      nextWispAt: 0
+    });
+  });
 
   const techGroup = new THREE.Group();
   officeScene.add(techGroup);
@@ -262,37 +550,73 @@
   benchScene.add(benchRig);
   const benchFX = Environment.createFXEmitter(benchRig, 110);
 
-  // Textured Walnut Workbench Tabletop + ESD Anti-Static Mat
+  // Rich Walnut Workbench Tabletop + Brushed Steel Edge Frame + Apron + Technician Props
   const benchTable = new THREE.Mesh(
     GEO.box,
     new THREE.MeshStandardMaterial({
       map: woodMaps.map,
       bumpMap: woodMaps.bump,
-      bumpScale: 0.018,
-      roughness: 0.46,
-      metalness: 0.06
+      bumpScale: 0.022,
+      roughness: 0.50,
+      metalness: 0.05
     })
   );
-  benchTable.scale.set(11.8, 0.32, 7.0);
-  benchTable.position.set(0, -0.16, 0);
+  benchTable.scale.set(12.2, 0.34, 7.2);
+  benchTable.position.set(0, -0.17, 0);
   benchTable.receiveShadow = true;
   benchRig.add(benchTable);
 
+  // Dark anodized steel perimeter trim & heavy-duty under-frame apron
+  box(benchRig, 12.34, 0.12, 0.10, M.darkMetal, 0, -0.06, 3.62);
+  box(benchRig, 12.34, 0.12, 0.10, M.darkMetal, 0, -0.06, -3.62);
+  box(benchRig, 0.10, 0.12, 7.30, M.darkMetal, -6.12, -0.06, 0);
+  box(benchRig, 0.10, 0.12, 7.30, M.darkMetal, 6.12, -0.06, 0);
+  box(benchRig, 11.4, 0.42, 6.2, pbr('#11161f', 0.4, 0.7), 0, -0.55, 0);
+
+  // Anti-static ESD Repair Mat with raised rubber lip
   const esdMatMesh = new THREE.Mesh(
     GEO.box,
     new THREE.MeshStandardMaterial({
       map: Textures.esdMat(),
-      roughness: 0.62,
-      metalness: 0.08
+      roughness: 0.72,
+      metalness: 0.04
     })
   );
-  esdMatMesh.scale.set(7.8, 0.028, 2.35);
-  esdMatMesh.position.set(0, 0.014, 1.85);
+  esdMatMesh.scale.set(7.8, 0.032, 2.38);
+  esdMatMesh.position.set(0, 0.016, 1.85);
   esdMatMesh.receiveShadow = true;
   benchRig.add(esdMatMesh);
 
-  // Studio Pegboard / Back Wall
-  box(benchRig, 16, 7.2, 0.2, pbr('#151f32', 0.2, 0.7), 0, 2.6, -4.45);
+  // Brass ESD Grounding Snap Stud on top-right corner of the ESD workmat
+  cyl(benchRig, 0.075, 0.04, M.gold, 3.65, 0.04, 0.85);
+  box(benchRig, 0.18, 0.03, 0.12, M.pvcBlack, 3.74, 0.045, 0.85);
+
+  // Subtle Workshop Props (tucked cleanly on right-front corner, zero collision with parts!)
+  const toolTray = new THREE.Group();
+  toolTray.position.set(4.85, 0, 1.75);
+  // Magnetic stainless screw bowl + tiny screws
+  cyl(toolTray, 0.34, 0.05, M.nickel, 0, 0.025, -0.35);
+  cyl(toolTray, 0.27, 0.04, M.darkMetal, 0, 0.045, -0.35);
+  [[-0.08, -0.30], [0.06, -0.40], [0.02, -0.28], [-0.04, -0.42]].forEach(([sx, sz]) => {
+    cyl(toolTray, 0.022, 0.04, M.gold, sx, 0.065, sz);
+  });
+  // Precision insulated screwdriver resting flat beside the dish
+  const sdHandle = cyl(toolTray, 0.055, 0.42, pbr('#0f766e', 0.15, 0.45), -0.18, 0.055, 0.42);
+  sdHandle.rotation.z = Math.PI / 2;
+  sdHandle.rotation.y = 0.35;
+  const sdShaft = cyl(toolTray, 0.016, 0.46, M.nickel, 0.22, 0.055, 0.27);
+  sdShaft.rotation.z = Math.PI / 2;
+  sdShaft.rotation.y = 0.35;
+  // Compact matte coil of Velcro cable ties
+  const tieCoil = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.035, 8, 20), pbr('#1e293b', 0.1, 0.75));
+  tieCoil.rotation.x = Math.PI / 2;
+  tieCoil.position.set(0.32, 0.035, 0.75);
+  toolTray.add(tieCoil);
+  benchRig.add(toolTray);
+
+  // Subtle recessed LED cable-management back channel on bench
+  box(benchRig, 10.6, 0.06, 0.28, M.pvcBlack, 0, 0.03, -2.95);
+  box(benchRig, 16, 7.2, 0.2, pbr('#111824', 0.15, 0.8), 0, 2.6, -4.45);
 
   const stationGroup = new THREE.Group();
   const partsGroup = new THREE.Group();
@@ -312,12 +636,19 @@
   });
 
   function applyQuality() {
-    const maxDpr = highQuality ? 1.5 : 1.15;
+    const maxDpr = highQuality ? 1.5 : 1.0;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
-    renderer.shadowMap.enabled = highQuality;
+    renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    officeLights.sun.castShadow = highQuality;
-    benchLights.sun.castShadow = highQuality;
+    officeLights.sun.castShadow = true;
+    benchLights.sun.castShadow = true;
+    const mapRes = highQuality ? 2048 : 1024;
+    if (officeLights.sun.shadow.mapSize.width !== mapRes) {
+      officeLights.sun.shadow.mapSize.set(mapRes, mapRes);
+      if (officeLights.sun.shadow.map) { officeLights.sun.shadow.map.dispose(); officeLights.sun.shadow.map = null; }
+      benchLights.sun.shadow.mapSize.set(mapRes, mapRes);
+      if (benchLights.sun.shadow.map) { benchLights.sun.shadow.map.dispose(); benchLights.sun.shadow.map = null; }
+    }
     officeDust.points.visible = true;
     benchDust.points.visible = true;
     $('lbl-gfx').textContent = highQuality ? 'Grafis: Tinggi' : 'Grafis: Ringan';
@@ -399,16 +730,24 @@
     sock.setOccupiedState(true);
 
     const pos = getSocketSnapLocalPos(sock);
-    part.group.position.copy(pos);
-    part.group.rotation.set(0, 0, 0);
+    if (silent) {
+      part.group.position.copy(pos);
+      part.group.rotation.set(0, 0, 0);
+      part.snapAnim = null;
+    } else {
+      // Smooth tactile insertion slide straight along +Z -> socket depth
+      part.snapAnim = {
+        fromPos: part.group.position.clone(),
+        toPos: pos.clone(),
+        t: 0
+      };
+      part.group.rotation.set(0, 0, 0);
+      SFX.snap();
+      benchFX.emitSparks(pos, 20, 'snap');
+    }
     part.tag.visible = false;
     part.hit.userData.sub = `Terpasang di ${sock.label} (seret keluar untuk mencabut)`;
     if (part.isCable) updateFlexibleCable(part);
-
-    if (!silent) {
-      SFX.snap();
-      benchFX.emitSparks(pos, 26, 'snap');
-    }
   }
 
   function detachPartToMat(part, silent = false) {
@@ -420,6 +759,7 @@
       }
     }
     part.installedIn = null;
+    part.snapAnim = null;
     part.group.position.copy(part.homePos);
     restPoseForPart(part);
     part.tag.visible = true;
@@ -464,6 +804,7 @@
 
     benchState.animatedFan = builtStation.animatedFan;
     benchState.virusMesh = builtStation.virusMesh;
+    benchState.triggerReaction = builtStation.triggerReaction;
 
     // Place loose connectors & hardware modules neatly onto the 3 ESD Mat bays
     const loose = caseObj.bench.parts.filter(p => !p.installedIn);
@@ -699,7 +1040,8 @@
     pcs = shuffle([...picked, ...Array(9 - faults).fill(null)]);
     rand = Math.random;
 
-    techGroup.position.set(0, 0, 2.5);
+    techGroup.position.set(0, 0, 2.6);
+    resolveOfficeCollision(techGroup.position, 0.5);
     player.yaw = Math.PI;
     player.target = null;
     player.lastNear = -1;
@@ -736,6 +1078,7 @@
 
     const c = pcs[idx];
     const t = Cases.tierOf(level);
+    const wMeta = desks[idx].workerMeta;
     const optOrder = shuffle([0, 1, 2]);
 
     const layer = $('card-layer');
@@ -744,13 +1087,14 @@
       <section class="card card-ticket" role="dialog" aria-label="Tiket Perbaikan PC ${idx + 1}">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Tiket Servis PC ${idx + 1}</h2>
-            <p class="card-subtitle">Analisis keluhan dan temuan teknis di lapangan</p>
+            <h2 class="card-title">Tiket PC ${idx + 1}: ${wMeta.name}</h2>
+            <p class="card-subtitle">Divisi ${wMeta.dept} | Analisis keluhan & temuan teknis</p>
           </div>
           <span class="tag tier-${t}">${Cases.TIER[t]}</span>
         </div>
 
         <div class="ticket-box">
+          <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px">${wMeta.name} (${wMeta.dept}) berkata:</div>
           <p class="ticket-quote">"${c.keluhan}"</p>
           <p class="ticket-finding"><strong>Temuan Lapangan:</strong> ${c.temuan}</p>
         </div>
@@ -848,19 +1192,25 @@
     const steps = c.bench.steps;
     const cur = currentStep();
     const doneAll = !cur;
+    const pct = Math.round((benchState.stepIdx / steps.length) * 100);
+    const wMeta = desks[benchState.pcIdx]?.workerMeta;
 
     const layer = $('card-layer');
     layer.className = 'side-left';
     layer.innerHTML = `
       <section class="card card-task ${benchState.taskCollapsed ? 'task-collapsed' : ''}" role="region" aria-label="Checklist Perbaikan 3D">
-        <div class="card-header" style="margin-bottom:6px">
+        <div class="card-header" style="margin-bottom:8px;padding-bottom:10px">
           <div>
-            <h2 class="card-title" style="font-size:16px">Meja Servis: PC ${benchState.pcIdx + 1}</h2>
+            <h2 class="card-title" style="font-size:17px">Servis PC ${benchState.pcIdx + 1}${wMeta ? ` (${wMeta.name})` : ''}</h2>
             <p class="card-subtitle task-sub">${c.keluhan}</p>
           </div>
           <button class="ghost" id="btn-toggle-task" style="min-height:34px;padding:4px 10px;font-size:12px">
             ${benchState.taskCollapsed ? 'Buka' : 'Perkecil'}
           </button>
+        </div>
+
+        <div class="step-progress task-sub" aria-hidden="true">
+          <div class="step-progress-fill" style="width:${pct}%"></div>
         </div>
 
         <ol class="step-list">
@@ -923,6 +1273,9 @@
     benchState.selectedPart = null;
     benchState.hintPulseTarget = null;
     closeTerminal();
+    if (benchState.triggerReaction && benchState.activeCase) {
+      benchState.triggerReaction(benchState.stepIdx, benchState.activeCase.bench.steps.length);
+    }
     SFX.ok();
     showToast(msg || 'Langkah selesai!', 'ok');
     renderTaskCard();
@@ -1139,7 +1492,8 @@
      ========================================================================= */
   const raycaster = new THREE.Raycaster();
   const pointerNDC = new THREE.Vector2();
-  const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.68);
+  const dragMatPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.45);
+  const dragFrontPlane = new THREE.Plane();
   const dragIntersect = new THREE.Vector3();
   const hoverTip = $('hover-tip');
 
@@ -1157,14 +1511,67 @@
     hoverTip.classList.add('show');
   }
 
-  function findNearestSocket(localPos, part) {
-    let bestSock = null, bestDist = 1.25;
-    benchState.sockets.forEach(sock => {
-      if (sock.occupant && sock.occupant !== part) return;
-      const d = getSocketSnapLocalPos(sock).distanceTo(localPos);
-      if (d < bestDist) { bestDist = d; bestSock = sock; }
-    });
-    return bestSock;
+  // Screen-space + direct raycast socket finder (works accurately at ANY height, including LAN RJ45 & HDMI!)
+  function findSocketUnderCursor(part) {
+    raycaster.setFromCamera(pointerNDC, benchCam);
+    const sockList = [...benchState.sockets.values()];
+
+    // 1. Direct 3D hitbox intersection
+    const hitObjs = sockList.map(s => s.hit);
+    const directHits = raycaster.intersectObjects(hitObjs, false);
+    if (directHits.length > 0) {
+      const sock = benchState.sockets.get(directHits[0].object.userData.socketId);
+      if (sock && (!sock.occupant || sock.occupant === part)) return sock;
+    }
+
+    // 2. Generous 2D screen-space magnetic proximity (prefers compatible sockets)
+    let bestCompat = null, bestCompatD = 0.14;
+    let bestAny = null, bestAnyD = 0.10;
+    const tmp = new THREE.Vector3();
+
+    for (const sock of sockList) {
+      if (sock.occupant && sock.occupant !== part) continue;
+      tmp.copy(getSocketSnapLocalPos(sock));
+      benchRig.localToWorld(tmp);
+      tmp.project(benchCam);
+      const d = Math.hypot(tmp.x - pointerNDC.x, tmp.y - pointerNDC.y);
+      if (socketAcceptsPart(sock, part)) {
+        if (d < bestCompatD) { bestCompatD = d; bestCompat = sock; }
+      } else if (d < bestAnyD) {
+        bestAnyD = d; bestAny = sock;
+      }
+    }
+    return bestCompat || bestAny;
+  }
+
+  // Compute ergonomic 3D drag point that stays cleanly IN FRONT of the hardware (never clips behind PC!)
+  function computeDragLocalPos() {
+    raycaster.setFromCamera(pointerNDC, benchCam);
+    // Vertical plane in front of the ports in benchRig local space (z = +0.28)
+    const normalWorld = new THREE.Vector3(0, 0, 1).applyQuaternion(benchRig.quaternion).normalize();
+    const planePointWorld = new THREE.Vector3(0, 0, 0.28).applyMatrix4(benchRig.matrixWorld);
+    dragFrontPlane.setFromNormalAndCoplanarPoint(normalWorld, planePointWorld);
+
+    const ptFront = new THREE.Vector3();
+    const hasFront = raycaster.ray.intersectPlane(dragFrontPlane, ptFront);
+    const ptMat = new THREE.Vector3();
+    const hasMat = raycaster.ray.intersectPlane(dragMatPlane, ptMat);
+
+    let chosenWorld = null;
+    if (hasFront && ptFront.y >= 0.45) {
+      chosenWorld = ptFront;
+    } else if (hasMat) {
+      chosenWorld = ptMat;
+    } else if (hasFront) {
+      chosenWorld = ptFront;
+    }
+    if (!chosenWorld) return null;
+
+    const localPt = benchRig.worldToLocal(chosenWorld.clone());
+    localPt.x = Math.max(-4.5, Math.min(4.5, localPt.x));
+    localPt.z = Math.max(0.18, Math.min(2.65, localPt.z));
+    localPt.y = Math.max(0.32, Math.min(2.65, localPt.y));
+    return localPt;
   }
 
   let pointerState = null;
@@ -1194,6 +1601,7 @@
         dragged: false
       };
       benchState.held = part;
+      part.snapAnim = null;
       benchState.handReach = part.group.position.clone();
       benchState.handUntil = performance.now() + 480;
       return;
@@ -1232,27 +1640,23 @@
       }
       if (pointerState.dragged) {
         const part = pointerState.part;
-        raycaster.setFromCamera(pointerNDC, benchCam);
-        const liftH = pointerNDC.y > 0.05 ? -1.45 : pointerNDC.y > -0.25 ? -0.95 : -0.55;
-        dragPlane.constant = liftH;
-        if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
-          const localPt = benchRig.worldToLocal(dragIntersect.clone());
-          localPt.x = Math.max(-4.5, Math.min(4.5, localPt.x));
-          localPt.z = Math.max(-1.55, Math.min(2.6, localPt.z));
-          localPt.y = Math.max(0.35, Math.min(2.35, localPt.y));
+        part.tag.visible = false; // Hide floating 3D label while dragging so ports stay 100% clear!
+        part.group.rotation.set(0, 0, 0);
 
-          const snapSock = findNearestSocket(localPt, part);
-          part.group.rotation.set(0, 0, 0);
-          if (snapSock && socketAcceptsPart(snapSock, part)) {
-            const sp = getSocketSnapLocalPos(snapSock);
-            part.group.position.lerpVectors(localPt, sp, 0.62);
-            setTooltip(e, `Lepaskan untuk mengunci ke ${snapSock.label}`, 'Konektor Cocok (Snap Magnetik)');
-          } else {
-            part.group.position.copy(localPt);
-            setTooltip(e, part.label, snapSock ? `Bentuk konektor berbeda dengan ${snapSock.label}` : 'Arahkan ke port perangkat');
-          }
-          if (part.isCable) updateFlexibleCable(part);
+        const snapSock = findSocketUnderCursor(part);
+        pointerState.hoverSocket = snapSock;
+
+        if (snapSock && socketAcceptsPart(snapSock, part)) {
+          // Hover cleanly right in front of the target port ready to lock in!
+          const sp = getSocketSnapLocalPos(snapSock);
+          part.group.position.set(sp.x, sp.y, sp.z + 0.16);
+          setTooltip(e, `Lepas untuk pasang ke ${snapSock.label}`, 'Konektor Cocok (Snap Magnetik)');
+        } else {
+          const localPt = computeDragLocalPos();
+          if (localPt) part.group.position.copy(localPt);
+          setTooltip(e, part.label, snapSock ? `Tidak cocok dengan ${snapSock.label}` : 'Arahkan ke port perangkat yang menyala');
         }
+        if (part.isCable) updateFlexibleCable(part);
       }
       return;
     }
@@ -1290,7 +1694,7 @@
       if (dHit) {
         const idx = dHit.object.userData.deskIdx;
         const d = desks[idx];
-        player.target = { x: d.x, z: d.z + 1.55, openIdx: pcs[idx] ? idx : -1 };
+        player.target = { x: d.standX, z: d.standZ, openIdx: pcs[idx] ? idx : -1 };
         player.lastNear = -1;
         return;
       }
@@ -1317,7 +1721,7 @@
         return;
       }
 
-      const snapSock = findNearestSocket(part.group.position, part);
+      const snapSock = ps.hoverSocket || findSocketUnderCursor(part);
       if (snapSock) {
         if (ps.wasInstalledIn && snapSock.id === ps.wasInstalledIn) {
           snapPartIntoSocket(part, snapSock, true);
@@ -1570,9 +1974,9 @@
       benchState.yaw += (benchState.targetYaw - benchState.yaw) * Math.min(1, dt * 10);
       benchRig.rotation.y = benchState.yaw;
 
-      const camGoal = fpView ? new THREE.Vector3(0, 3.55, 4.65) : new THREE.Vector3(0, 4.95, 6.05);
+      const camGoal = fpView ? new THREE.Vector3(0, 3.65, 4.95) : new THREE.Vector3(0, 5.15, 6.65);
       benchCam.position.lerp(camGoal, Math.min(1, dt * 8));
-      benchCam.lookAt(0, 0.72, -0.38);
+      benchCam.lookAt(0, 0.48, -0.05);
 
       benchDust.update(now, dt);
       benchFX.update(dt);
@@ -1595,8 +1999,8 @@
         }
         if (showGuide) {
           sock.guideMat.color.set(color);
-          sock.guideMat.opacity = 0.52 + Math.sin(now / 150) * 0.35;
-          sock.guide.scale.setScalar(0.84 + Math.sin(now / 170) * 0.09);
+          sock.guideMat.opacity = 0.36 + Math.sin(now / 210) * 0.18;
+          sock.guide.scale.setScalar(0.84 + Math.sin(now / 230) * 0.06);
         } else {
           sock.guideMat.opacity = 0;
         }
@@ -1608,8 +2012,14 @@
       });
 
       benchState.parts.forEach(p => {
-        if (p === benchState.selectedPart && !p.installedIn && p !== benchState.held) {
-          p.group.position.y = p.homePos.y + 0.24 + Math.sin(now / 210) * 0.05;
+        if (p.snapAnim) {
+          p.snapAnim.t = Math.min(1, p.snapAnim.t + dt * 6.5);
+          const ease = 1 - Math.pow(1 - p.snapAnim.t, 3);
+          p.group.position.lerpVectors(p.snapAnim.fromPos, p.snapAnim.toPos, ease);
+          if (p.isCable) updateFlexibleCable(p);
+          if (p.snapAnim.t >= 1) p.snapAnim = null;
+        } else if (p === benchState.selectedPart && !p.installedIn && p !== benchState.held) {
+          p.group.position.y = p.homePos.y + 0.22 + Math.sin(now / 220) * 0.04;
         } else if (!p.installedIn && p !== benchState.held) {
           p.group.position.y += (p.homePos.y - p.group.position.y) * 0.2;
         }
@@ -1648,17 +2058,39 @@
     let firstFaultDesk = null;
     desks.forEach((d, i) => {
       const bad = !!pcs[i];
+      const isTalkingNow = (mode === 'ticket' && activeTicketIdx === i);
       d.screen.material = bad ? scrBadMat : scrOkMat;
       d.towerLed.material.color.set(bad ? '#ef4444' : '#22c55e');
-      d.mark.visible = bad && mode !== 'menu';
-      if (d.mark.visible) {
+
+      // Smoothly swivel the employee's chair toward the technician during conversation, or back to desk!
+      if (d.chairPivot) {
+        let targetRot = 0;
+        if (isTalkingNow) {
+          const wPos = new THREE.Vector3();
+          d.chairPivot.getWorldPosition(wPos);
+          const toTechWorld = Math.atan2(techGroup.position.x - wPos.x, techGroup.position.z - wPos.z);
+          // Worker faces -Z in local space, so add Math.PI to align face toward technician
+          targetRot = toTechWorld - d.ry + Math.PI;
+          while (targetRot > Math.PI) targetRot -= Math.PI * 2;
+          while (targetRot < -Math.PI) targetRot += Math.PI * 2;
+        }
+        let diff = targetRot - d.chairPivot.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        d.chairPivot.rotation.y += diff * Math.min(1, dt * 8);
+      }
+
+      if (d.worker && d.worker.userData.animate) {
+        d.worker.userData.animate(now, bad && mode !== 'menu', isTalkingNow);
+      }
+      d.mark.visible = bad && mode !== 'menu' && !isTalkingNow;
+      if (bad && mode !== 'menu') {
         if (!firstFaultDesk) firstFaultDesk = d;
         d.mark.rotation.y = now / 400;
-        d.mark.position.y = 2.55 + Math.sin(now / 270 + i) * 0.11;
-        // Emit subtle overheating smoke & occasional electrical spark from faulty PCs!
+        d.mark.position.y = 2.72 + Math.sin(now / 270 + i) * 0.11;
         if (now > d.nextWispAt) {
           d.nextWispAt = now + 260 + Math.random() * 340;
-          officeFX.emitFaultWisp(d.x + 0.82, 1.72, d.z - 0.10);
+          officeFX.emitFaultWisp(d.x, 1.72, d.z);
         }
       }
     });
@@ -1674,7 +2106,7 @@
 
     if (mode === 'menu' || mode === 'result') {
       const a = now / 9500;
-      officeCam.position.set(Math.sin(a) * 12.2, 9.4, Math.cos(a) * 12.2);
+      officeCam.position.set(Math.sin(a) * 15.8, 11.4, Math.cos(a) * 15.8);
       officeCam.lookAt(0, 0.7, 0);
       techGroup.visible = true;
       if (activeCharRig && activeCharRig.userData.animate) activeCharRig.userData.animate(now, false);
@@ -1684,10 +2116,34 @@
 
     if (mode === 'ticket' && activeTicketIdx >= 0) {
       const d = desks[activeTicketIdx];
-      officeCam.position.lerp(new THREE.Vector3(d.x + 2.7, 3.45, d.z + 4.25), Math.min(1, dt * 6));
-      officeCam.lookAt(d.x + 0.55, 1.32, d.z - 0.1);
+      // Stage technician at stand spot facing the seated employee face-to-face!
+      techGroup.position.x += (d.standX - techGroup.position.x) * Math.min(1, dt * 8);
+      techGroup.position.z += (d.standZ - techGroup.position.z) * Math.min(1, dt * 8);
+
+      const workerWorld = new THREE.Vector3();
+      d.chairPivot.getWorldPosition(workerWorld);
+      const faceAngle = Math.atan2(workerWorld.x - techGroup.position.x, workerWorld.z - techGroup.position.z);
+      let rDiff = faceAngle - techGroup.rotation.y;
+      while (rDiff > Math.PI) rDiff -= Math.PI * 2;
+      while (rDiff < -Math.PI) rDiff += Math.PI * 2;
+      techGroup.rotation.y += rDiff * Math.min(1, dt * 10);
+
+      // Two-shot conversation camera framing both technician & employee cleanly on left half of screen!
+      const midX = (workerWorld.x + techGroup.position.x) * 0.5;
+      const midZ = (workerWorld.z + techGroup.position.z) * 0.5;
+      const sideVec = new THREE.Vector3(workerWorld.z - techGroup.position.z, 0, -(workerWorld.x - techGroup.position.x)).normalize();
+      const camTarget = new THREE.Vector3(
+        midX + sideVec.x * 2.85 + Math.sin(d.ry) * 0.8,
+        2.35,
+        midZ + sideVec.z * 2.85 + Math.cos(d.ry) * 0.8
+      );
+      // Offset lookAt slightly right so the conversing pair sits in the left/center open area beside the right Ticket Card
+      const lookTarget = new THREE.Vector3(midX + sideVec.z * 0.45, 1.18, midZ - sideVec.x * 0.45);
+      officeCam.position.lerp(camTarget, Math.min(1, dt * 6));
+      officeCam.lookAt(lookTarget);
+
       techGroup.visible = true;
-      if (activeCharRig && activeCharRig.userData.animate) activeCharRig.userData.animate(now, false);
+      if (activeCharRig && activeCharRig.userData.animate) activeCharRig.userData.animate(now, false, true);
       renderer.render(officeScene, officeCam);
       return;
     }
@@ -1726,10 +2182,19 @@
     const len = Math.hypot(dx, dz);
     const isMoving = len > 0.001;
     if (isMoving) {
-      const speed = 6.2;
-      p.x = Math.max(-6.4, Math.min(6.4, p.x + (dx / len) * speed * dt));
-      p.z = Math.max(-5.8, Math.min(6.4, p.z + (dz / len) * speed * dt));
+      const prevX = p.x, prevZ = p.z;
+      const speed = 6.8;
+      p.x += (dx / len) * speed * dt;
+      p.z += (dz / len) * speed * dt;
+      resolveOfficeCollision(p, 0.48);
       techGroup.rotation.y = Math.atan2(dx, dz);
+      // If click-to-walk is blocked against a desk/partition, gently clear stuck target
+      if (player.target && Math.hypot(p.x - prevX, p.z - prevZ) < 0.003) {
+        player.stuckTime = (player.stuckTime || 0) + dt;
+        if (player.stuckTime > 0.45) { player.target = null; player.stuckTime = 0; }
+      } else {
+        player.stuckTime = 0;
+      }
     }
 
     // Animate articulated arms, legs, knees & head!
@@ -1739,7 +2204,7 @@
 
     let nearIdx = -1;
     for (let i = 0; i < desks.length; i++) {
-      if (pcs[i] && Math.hypot(p.x - desks[i].x, p.z - (desks[i].z + 1.45)) < 0.92) {
+      if (pcs[i] && Math.hypot(p.x - desks[i].standX, p.z - desks[i].standZ) < 1.25) {
         nearIdx = i;
         break;
       }
@@ -1754,11 +2219,11 @@
       officeCam.lookAt(p.x + Math.sin(player.yaw), 1.70, p.z + Math.cos(player.yaw));
     } else if (chase) {
       const sx = Math.sin(player.yaw), sz = Math.cos(player.yaw);
-      officeCam.position.lerp(new THREE.Vector3(clampNum(p.x - sx * 4.5, -6.7, 6.7), 3.8, clampNum(p.z - sz * 4.5, -6.7, 6.7)), Math.min(1, dt * 8));
+      officeCam.position.lerp(new THREE.Vector3(clampNum(p.x - sx * 4.8, -10.2, 10.2), 4.0, clampNum(p.z - sz * 4.8, -8.8, 8.8)), Math.min(1, dt * 8));
       officeCam.lookAt(p.x + sx * 1.5, 1.2, p.z + sz * 1.5);
     } else {
-      officeCam.position.lerp(new THREE.Vector3(p.x * 0.22, 12.6, 12.6 + p.z * 0.18), Math.min(1, dt * 6));
-      officeCam.lookAt(p.x * 0.18, 0.25, 0.3 + p.z * 0.1);
+      officeCam.position.lerp(new THREE.Vector3(p.x * 0.38, 15.6, 15.2 + p.z * 0.35), Math.min(1, dt * 6));
+      officeCam.lookAt(p.x * 0.32, 0.25, 0.2 + p.z * 0.25);
     }
 
     if (room && now - player.sentAt > 120) {
